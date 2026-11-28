@@ -3,4 +3,4 @@ members = [
     "spraypaint",
     "spraypaint-macros",
 ]
-resolver = "2"
+resolver = "3"

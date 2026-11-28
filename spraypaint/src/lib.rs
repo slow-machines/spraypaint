@@ -48,7 +48,7 @@ pub mod style;
 pub mod utils;
 
 pub use color::Color;
-pub use detect::{color_level, set_color_level, ColorLevel};
+pub use detect::{ColorLevel, color_level, set_color_level};
 pub use ext::Colorize;
 pub use gradient::Gradient;
 pub use style::{Attrs, Style};

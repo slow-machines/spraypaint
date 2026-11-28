@@ -6,8 +6,8 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use spraypaint::detect::{set_color_level, ColorLevel};
-use spraypaint::{styled, Color, Colorize, Style};
+use spraypaint::detect::{ColorLevel, set_color_level};
+use spraypaint::{Color, Colorize, Style, styled};
 
 static LEVEL_LOCK: Mutex<()> = Mutex::new(());
 

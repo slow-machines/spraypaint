@@ -57,7 +57,7 @@ mod tests {
     use std::sync::{Mutex, MutexGuard};
 
     use super::*;
-    use crate::detect::{set_color_level, ColorLevel};
+    use crate::detect::{ColorLevel, set_color_level};
 
     // The colour level is process-wide; the lock stops these tests racing.
     static LEVEL_LOCK: Mutex<()> = Mutex::new(());

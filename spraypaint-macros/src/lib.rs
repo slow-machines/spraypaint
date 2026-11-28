@@ -6,8 +6,9 @@ use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::quote;
 use syn::{
+    LitStr, Token,
     parse::{Parse, ParseStream},
-    parse_macro_input, LitStr, Token,
+    parse_macro_input,
 };
 
 /// Print styled text to stdout (with trailing newline by default).
@@ -113,7 +114,7 @@ impl Parse for PaintInput {
                     return Err(syn::Error::new(
                         ident.span(),
                         format!("unknown paint! mode `{other}`; expected `inline` or `stderr`"),
-                    ))
+                    ));
                 }
             };
             return Ok(PaintInput {

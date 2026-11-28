@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Migrating from 0.1
+
+| 0.1 | 0.2 |
+|---|---|
+
 ### Added
 
 - `GLOSSARY.md` defining the project's vocabulary (template, span, interpolation,
@@ -23,7 +28,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** the minimum supported Rust version is now 1.85 (was 1.70). The
   declared 1.70 no longer built: `proc-macro2`, `quote` and `syn` require 1.71.
-  1.85 is the version chosen in ADR 0010; the edition stays 2021 for now.
+  1.85 is the version chosen in ADR 0010.
+- Both crates use edition 2024 and the workspace uses `resolver = "3"`, so
+  dependency resolution respects the declared MSRV. No public API change.
+- CI: a dedicated job checks the library targets on Rust 1.85 on every push,
+  replacing the 1.85 entries in the test matrix. A dependency release or a new
+  language feature can no longer break the MSRV unnoticed.
 - CI: nightly test jobs no longer fail the workflow, so a nightly compiler
   regression cannot block `main`.
 
