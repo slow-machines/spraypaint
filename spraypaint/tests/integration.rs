@@ -6,7 +6,9 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use spraypaint::{Color, ColorLevel, Colorize, Style, set_color_level, styled};
+#[cfg(feature = "macros")]
+use spraypaint::styled;
+use spraypaint::{Color, ColorLevel, Colorize, Style, set_color_level};
 
 static LEVEL_LOCK: Mutex<()> = Mutex::new(());
 
@@ -131,6 +133,7 @@ fn basic16_level_downgrades_rgb() {
     assert_eq!(s, "\x1b[31mhi\x1b[0m");
 }
 
+#[cfg(feature = "macros")]
 #[test]
 fn styled_macro_literal() {
     let _guard = tc();
@@ -139,6 +142,7 @@ fn styled_macro_literal() {
     assert!(s.contains(" all good"));
 }
 
+#[cfg(feature = "macros")]
 #[test]
 fn styled_macro_nested() {
     let _guard = tc();
@@ -147,6 +151,7 @@ fn styled_macro_nested() {
     assert!(s.contains("\x1b["));
 }
 
+#[cfg(feature = "macros")]
 #[test]
 fn styled_macro_with_expression() {
     let _guard = tc();
@@ -156,6 +161,7 @@ fn styled_macro_with_expression() {
     assert!(s.contains("\x1b[32m"));
 }
 
+#[cfg(feature = "macros")]
 #[test]
 fn styled_macro_plain_text() {
     let _guard = tc();

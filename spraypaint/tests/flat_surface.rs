@@ -4,9 +4,11 @@
 //! is checked by the `compile_fail` doc-tests on `spraypaint::__private`.
 
 use spraypaint::{
-    AnsiColor, Color, ColorLevel, Colorize, Gradient, Style, Styled, color_level, paint,
-    set_color_level, strip_ansi, styled,
+    AnsiColor, Color, ColorLevel, Colorize, Gradient, Style, Styled, color_level, set_color_level,
+    strip_ansi,
 };
+#[cfg(feature = "macros")]
+use spraypaint::{paint, styled};
 
 #[test]
 fn ansi_color_is_at_the_root() {
@@ -28,6 +30,7 @@ fn functions_are_at_the_root() {
     let _ = level;
 }
 
+#[cfg(feature = "macros")]
 #[test]
 fn macros_are_at_the_root() {
     assert!(styled!("{bold x}").contains('x'));
@@ -41,8 +44,13 @@ mod prelude_only {
     #[test]
     fn prelude_carries_the_common_imports() {
         let style: Style = Style::new().fg(Color::RED);
-        let text = styled!("{bold x}");
+        assert!(style.apply("x").red().to_string().contains('x'));
+    }
+
+    #[cfg(feature = "macros")]
+    #[test]
+    fn prelude_carries_the_macros() {
+        assert!(styled!("{bold x}").contains('x'));
         paint!("");
-        assert!(style.apply(text).red().to_string().contains('x'));
     }
 }

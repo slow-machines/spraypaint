@@ -29,6 +29,8 @@ jobs:
         with:
           components: clippy
       - run: cargo clippy --all -- -D warnings
+      - name: Clippy without the macros feature
+        run: cargo clippy -p spraypaint --no-default-features --all-targets -- -D warnings
 
   test:
     name: Test (${{ matrix.os }} / Rust ${{ matrix.rust }})
@@ -46,6 +48,8 @@ jobs:
         with:
           toolchain: ${{ matrix.rust }}
       - run: cargo test --all
+      - name: Test without the macros feature
+        run: cargo test -p spraypaint --no-default-features
 
   msrv:
     name: MSRV (Rust 1.85)

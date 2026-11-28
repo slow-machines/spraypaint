@@ -11,7 +11,23 @@ readme = "../README.md"
 keywords = ["terminal", "color", "ansi", "styling", "cli"]
 categories = ["command-line-interface"]
 
+[features]
+default = ["macros"]
+# The `paint!` and `styled!` template macros. Turning this off drops the
+# proc-macro crate and its `syn` compile cost.
+macros = ["dep:spraypaint-macros"]
+
 [dependencies]
-spraypaint-macros = { version = "0.1.2", path = "../spraypaint-macros" }
+# Exact requirement: the two crates share a version and release together.
+spraypaint-macros = { version = "=0.1.2", path = "../spraypaint-macros", optional = true }
 
 [dev-dependencies]
+
+[[example]]
+name = "paint_macro"
+required-features = ["macros"]
+
+# Compares the macro crate's style tokens with the library's table.
+[[test]]
+name = "style_tokens"
+required-features = ["macros"]

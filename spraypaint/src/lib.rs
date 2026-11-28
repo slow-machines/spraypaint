@@ -5,6 +5,8 @@
 //! ## Quick Start
 //!
 //! ```rust,no_run
+//! # #[cfg(feature = "macros")]
+//! # {
 //! use spraypaint::{paint, Colorize};
 //!
 //! // Primary API: paint! prints directly (like println!)
@@ -19,7 +21,23 @@
 //! // Compose styled values for format strings / loggers
 //! let msg = "critical".red().bold();
 //! eprintln!("status: {msg}");
+//! # }
 //! ```
+//!
+//! ## Cargo Features
+//!
+//! - `macros` (on by default): the `paint!` and `styled!` template macros.
+//!   Turning it off removes both macros, and with them the proc-macro crate
+//!   and its `syn` compile cost. The method API ([`Colorize`], [`Style`],
+//!   [`Gradient`]) is unaffected:
+//!
+//!   ```toml
+//!   spraypaint = { version = "0.1", default-features = false }
+//!   ```
+//!
+//! The macros expand to `::spraypaint::…` paths, so they stop working if the
+//! dependency is renamed in `Cargo.toml` (`package = "spraypaint"` under
+//! another name).
 //!
 //! ## Color Levels
 //!
@@ -57,8 +75,8 @@ pub use style::Style;
 pub use styled::Styled;
 pub use utils::strip_ansi;
 
-pub use spraypaint_macros::paint;
-pub use spraypaint_macros::styled;
+#[cfg(feature = "macros")]
+pub use spraypaint_macros::{paint, styled};
 
 /// Plumbing for the macro crate and the test suite. Not part of the public
 /// API: it carries no semver promise.
@@ -88,15 +106,18 @@ pub use spraypaint_macros::styled;
 /// ```
 #[doc(hidden)]
 pub mod __private {
+    #[cfg(feature = "macros")]
     pub use crate::ext::Colorize;
     pub use crate::table::STYLE_TOKENS;
 }
 
 /// Common imports: `use spraypaint::prelude::*`.
+///
+/// `paint!` and `styled!` are included when the `macros` feature is on.
 pub mod prelude {
     pub use crate::color::Color;
     pub use crate::ext::Colorize;
-    pub use crate::paint;
     pub use crate::style::Style;
-    pub use crate::styled;
+    #[cfg(feature = "macros")]
+    pub use crate::{paint, styled};
 }
