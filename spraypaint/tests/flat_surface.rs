@@ -16,7 +16,7 @@ fn ansi_color_is_at_the_root() {
 #[test]
 fn types_are_at_the_root() {
     let styled: Styled<&str> = Style::new().apply("x");
-    let gradient: Gradient = "x".gradient(Color::RED, Color::BLUE);
+    let gradient: Gradient = "x".gradient([Color::RED, Color::BLUE]);
     let _ = (styled, gradient);
 }
 
