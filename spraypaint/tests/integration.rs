@@ -173,7 +173,7 @@ fn hex_3digit_shorthand() {
 #[test]
 fn gradient_length_matches_input() {
     let _guard = tc();
-    let g = "hello".gradient(Color::RED, Color::CYAN);
+    let g = "hello".gradient([Color::RED, Color::CYAN]);
     let rendered = g.to_string();
     assert_eq!(rendered.matches("\x1b[0m").count(), 5);
 }
@@ -181,7 +181,7 @@ fn gradient_length_matches_input() {
 #[test]
 fn gradient_no_color_strips_ansi() {
     let _guard = nc();
-    let g = "hello".gradient(Color::RED, Color::CYAN);
+    let g = "hello".gradient([Color::RED, Color::CYAN]);
     let rendered = g.to_string();
     assert_eq!(rendered, "hello");
 }

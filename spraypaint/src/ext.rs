@@ -80,14 +80,18 @@ pub trait Colorize: fmt::Display + Sized {
 
     // Gradient
 
-    /// Two-stop color gradient across the displayed characters.
-    fn gradient(self, from: Color, to: Color) -> Gradient {
-        Gradient::new(self.to_string(), from, to)
-    }
-
-    /// Multi-stop gradient. Panics if `stops` has fewer than 2 elements.
-    fn gradient_multi(self, stops: Vec<Color>) -> Gradient {
-        Gradient::multi_stop(self.to_string(), stops)
+    /// Colour gradient through `stops` across the displayed characters.
+    ///
+    /// Any number of stops is valid: none leaves the text plain and one
+    /// colours it solid.
+    ///
+    /// ```
+    /// use spraypaint::{Color, Colorize};
+    ///
+    /// "Red to Cyan".gradient([Color::RED, Color::CYAN]).paint();
+    /// ```
+    fn gradient(self, stops: impl IntoIterator<Item = Color>) -> Gradient {
+        Gradient::new(self.to_string(), stops)
     }
 }
 
