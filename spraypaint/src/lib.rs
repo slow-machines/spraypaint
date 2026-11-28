@@ -32,7 +32,7 @@
 //!   [`Gradient`]) is unaffected:
 //!
 //!   ```toml
-//!   spraypaint = { version = "0.1", default-features = false }
+//!   spraypaint = { version = "0.2", default-features = false }
 //!   ```
 //!
 //! The macros expand to `::spraypaint::…` paths, so they stop working if the

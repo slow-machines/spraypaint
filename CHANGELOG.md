@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-28
+
 ### Migrating from 0.1
 
 | 0.1 | 0.2 |
@@ -71,6 +73,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The crates are licensed `MIT OR Apache-2.0` (was MIT only), the convention in
+  the Rust ecosystem; the Apache licence adds an explicit patent grant. `LICENSE`
+  is renamed `LICENSE-MIT` and `LICENSE-APACHE` is added. Existing users lose
+  nothing: MIT remains an option.
+
 - **Breaking:** `Styled::and(Style)` is renamed `Styled::style(Style)`,
   matching `Colorize::style` and `Gradient::style`. Calling `.style(..)` on a
   `Styled` now layers the style onto the same value; in 0.1 that call resolved
@@ -102,7 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to keep source files within 200 lines. Rendered output is byte-for-byte
   unchanged; new tests pin the bytes at every colour level.
 - `spraypaint` depends on `spraypaint-macros` with an exact version requirement
-  (`=0.1.2`), so the two crates can never be mixed at different versions.
+  (`=0.2.0` in this release), so the two crates can never be mixed at different versions.
   `spraypaint-macros` is now documented as an implementation detail with no
   semver promise for direct use, along with the known limitation that the
   macros expand to `::spraypaint::…` paths and break if the dependency is
