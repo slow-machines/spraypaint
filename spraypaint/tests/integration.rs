@@ -1,8 +1,7 @@
 //! Integration tests for exact ANSI output sequences.
 //!
 //! The colour level is process-wide, so every test takes [`LEVEL_LOCK`] through
-//! [`at`] before setting it. Without the lock, tests running in parallel
-//! overwrite each other's level and fail intermittently.
+//! [`at`]; without it, parallel tests overwrite each other's level.
 
 use std::sync::{Mutex, MutexGuard};
 
@@ -51,7 +50,7 @@ fn truecolor_rgb() {
 #[test]
 fn truecolor_hex() {
     let _guard = tc();
-    let s = "test".hex("#ff5733").to_string();
+    let s = "test".hex(0xff5733).to_string();
     assert_eq!(s, "\x1b[38;2;255;87;51mtest\x1b[0m");
 }
 
@@ -167,13 +166,6 @@ fn styled_macro_plain_text() {
     let _guard = tc();
     let s = styled!("no styling here");
     assert_eq!(s, "no styling here");
-}
-
-#[test]
-fn hex_3digit_shorthand() {
-    let _guard = tc();
-    let s = "x".hex("#f00").to_string();
-    assert_eq!(s, "\x1b[38;2;255;0;0mx\x1b[0m");
 }
 
 #[test]

@@ -1,6 +1,8 @@
 //! Color types: ANSI 16, Xterm 256, and 24-bit RGB.
 
 mod convert;
+mod parse;
+pub use parse::ParseColorError;
 
 /// Standard 16-color ANSI palette.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -122,55 +124,26 @@ impl Color {
         Color::Xterm(index)
     }
 
-    /// Parse `#RGB` or `#RRGGBB` (leading `#` optional). Returns `None` on bad input.
+    /// 24-bit RGB from a `0xRRGGBB` value.
+    ///
+    /// Only the low 24 bits are used: anything above them is ignored, so
+    /// `Color::hex(0xff6c5ce7)` is the same colour as `Color::hex(0x6c5ce7)`.
+    /// To read a hex colour from text, parse it: `"#6c5ce7".parse::<Color>()`.
     ///
     /// ```
     /// use spraypaint::Color;
-    /// assert_eq!(Color::from_hex("#ff5733"), Some(Color::Rgb(255, 87, 51)));
-    /// assert_eq!(Color::from_hex("#f00"),    Some(Color::Rgb(255, 0, 0)));
-    /// assert_eq!(Color::from_hex("#xyz"),     None);
+    ///
+    /// const BRAND: Color = Color::hex(0x6c5ce7);
+    /// assert_eq!(BRAND, Color::Rgb(0x6c, 0x5c, 0xe7));
     /// ```
-    pub fn from_hex(hex: &str) -> Option<Self> {
-        let hex = hex.strip_prefix('#').unwrap_or(hex);
-        match hex.len() {
-            3 => {
-                let r = u8::from_str_radix(&hex[0..1], 16).ok()?;
-                let g = u8::from_str_radix(&hex[1..2], 16).ok()?;
-                let b = u8::from_str_radix(&hex[2..3], 16).ok()?;
-                Some(Color::Rgb(r * 17, g * 17, b * 17))
-            }
-            6 => {
-                let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
-                let g = u8::from_str_radix(&hex[2..4], 16).ok()?;
-                let b = u8::from_str_radix(&hex[4..6], 16).ok()?;
-                Some(Color::Rgb(r, g, b))
-            }
-            _ => None,
-        }
+    pub const fn hex(rgb: u32) -> Self {
+        Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn hex_6digit() {
-        assert_eq!(Color::from_hex("#ff5733"), Some(Color::Rgb(255, 87, 51)));
-        assert_eq!(Color::from_hex("ff5733"), Some(Color::Rgb(255, 87, 51)));
-    }
-
-    #[test]
-    fn hex_3digit() {
-        assert_eq!(Color::from_hex("#f00"), Some(Color::Rgb(255, 0, 0)));
-        assert_eq!(Color::from_hex("#fff"), Some(Color::Rgb(255, 255, 255)));
-    }
-
-    #[test]
-    fn hex_invalid() {
-        assert_eq!(Color::from_hex("zzzzzz"), None);
-        assert_eq!(Color::from_hex("#12"), None);
-    }
 
     #[test]
     fn ansi_codes() {

@@ -47,15 +47,10 @@ impl Style {
         self.fg(Color::Rgb(r, g, b))
     }
 
-    /// Foreground from hex (`#RRGGBB` or `#RGB`). No-op on invalid input
-    /// (debug-asserts in dev builds).
-    pub fn hex(self, hex: &str) -> Self {
-        if let Some(c) = Color::from_hex(hex) {
-            self.fg(c)
-        } else {
-            debug_assert!(false, "invalid hex color: {hex}");
-            self
-        }
+    /// Foreground from a `0xRRGGBB` value. Only the low 24 bits are used;
+    /// see [`Color::hex`].
+    pub const fn hex(self, rgb: u32) -> Self {
+        self.fg(Color::hex(rgb))
     }
 
     /// Background from RGB.
@@ -63,14 +58,10 @@ impl Style {
         self.bg(Color::Rgb(r, g, b))
     }
 
-    /// Background from hex. Same no-op/assert behavior as [`hex`](Self::hex).
-    pub fn on_hex(self, hex: &str) -> Self {
-        if let Some(c) = Color::from_hex(hex) {
-            self.bg(c)
-        } else {
-            debug_assert!(false, "invalid hex color: {hex}");
-            self
-        }
+    /// Background from a `0xRRGGBB` value. Only the low 24 bits are used;
+    /// see [`Color::hex`].
+    pub const fn on_hex(self, rgb: u32) -> Self {
+        self.bg(Color::hex(rgb))
     }
 
     /// Overlay `other` onto `self` (colors override, attributes union).
