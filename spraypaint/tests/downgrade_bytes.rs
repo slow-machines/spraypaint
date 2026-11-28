@@ -30,19 +30,19 @@ fn mixed_style_at_truecolor() {
 
 #[test]
 fn mixed_style_at_xterm256() {
-    let _guard = at(ColorLevel::Xterm256);
+    let _guard = at(ColorLevel::Ansi256);
     assert_eq!(mixed(), "\x1b[1;9m\x1b[38;5;209m\x1b[48;5;202mx\x1b[0m");
 }
 
 #[test]
 fn mixed_style_at_basic16() {
-    let _guard = at(ColorLevel::Basic16);
+    let _guard = at(ColorLevel::Ansi16);
     assert_eq!(mixed(), "\x1b[1;9;91;47mx\x1b[0m");
 }
 
 #[test]
 fn all_attributes_render_in_sgr_order() {
-    let _guard = at(ColorLevel::Basic16);
+    let _guard = at(ColorLevel::Ansi16);
     let style = Style::new().strikethrough().hidden().reverse().blink_fast();
     let style = style.blink().underline().italic().dim().bold();
     let rendered = style.on_bright_white().red().apply("x").to_string();

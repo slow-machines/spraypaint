@@ -39,12 +39,17 @@
 //! dependency is renamed in `Cargo.toml` (`package = "spraypaint"` under
 //! another name).
 //!
-//! ## Color Levels
+//! ## Colour Levels
 //!
-//! spraypaint auto-detects terminal color support via environment variables:
-//! - `NO_COLOR` → disable all color
-//! - `FORCE_COLOR=3` → force truecolor
-//! - `COLORTERM=truecolor` → enable RGB
+//! The terminal's colour level is detected on first use from the environment
+//! and from whether the output is a terminal. [`color_level`] lists the
+//! precedence; in short:
+//!
+//! - `NO_COLOR` turns colour off.
+//! - `FORCE_COLOR` (`0` to `3`) and `CLICOLOR_FORCE` decide the level even
+//!   when the output is piped.
+//! - Piped or redirected output otherwise has no escape sequences.
+//! - `COLORTERM=truecolor` and a `TERM` containing `256color` set the depth.
 //!
 //! Override programmatically:
 //! ```rust,no_run

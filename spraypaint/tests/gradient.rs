@@ -74,7 +74,7 @@ fn colour_advances_per_char_not_per_byte() {
 
 #[test]
 fn each_colour_is_downgraded_to_the_colour_level() {
-    let _guard = at(ColorLevel::Basic16);
+    let _guard = at(ColorLevel::Ansi16);
     let rendered = "ab".gradient([Color::rgb(255, 0, 0), Color::rgb(0, 0, 255)]);
     assert_eq!(rendered.to_string(), "\x1b[31ma\x1b[0m\x1b[34mb\x1b[0m");
 }
@@ -91,4 +91,20 @@ fn style_and_table_methods_layer_on_the_gradient() {
         chained.to_string(),
         "\x1b[1m\x1b[38;2;1;2;3m\x1b[44mx\x1b[0m"
     );
+}
+
+#[test]
+fn gradient_length_matches_input() {
+    let _guard = at(ColorLevel::TrueColor);
+    let g = "hello".gradient([Color::RED, Color::CYAN]);
+    let rendered = g.to_string();
+    assert_eq!(rendered.matches("\x1b[0m").count(), 5);
+}
+
+#[test]
+fn gradient_no_color_strips_ansi() {
+    let _guard = at(ColorLevel::Off);
+    let g = "hello".gradient([Color::RED, Color::CYAN]);
+    let rendered = g.to_string();
+    assert_eq!(rendered, "hello");
 }

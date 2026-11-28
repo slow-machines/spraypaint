@@ -197,16 +197,31 @@ text is plain, and with one stop it is a solid colour. The colour advances per
 
 ## Color Detection
 
-spraypaint auto-detects terminal color support on first use.
+spraypaint detects the terminal's colour level on first use and caches it.
+The first row that applies decides; an empty variable counts as unset.
 
-| Environment Variable | Effect |
-|---|---|
-| `NO_COLOR=1` | Disable all color (level 0) |
-| `FORCE_COLOR=1` | Force basic 16-color |
-| `FORCE_COLOR=2` | Force 256-color |
-| `FORCE_COLOR=3` | Force truecolor |
-| `COLORTERM=truecolor` | Enable truecolor |
-| `TERM=xterm-256color` | Enable 256-color |
+| Step | Signal | Colour level |
+|---|---|---|
+| 1 | `NO_COLOR` set | Off |
+| 2 | `FORCE_COLOR=0` or `false` | Off |
+| 2 | `FORCE_COLOR=1` or `true` | 16 colours |
+| 2 | `FORCE_COLOR=2` | 256 colours |
+| 2 | `FORCE_COLOR=3` | Truecolour |
+| 2 | `FORCE_COLOR` set to anything else | 16 colours |
+| 3 | `CLICOLOR_FORCE` set and not `0` | On, at the depth from step 6 |
+| 4 | The output is not a terminal (piped or redirected) | Off |
+| 5 | `TERM=dumb` or `CLICOLOR=0` | Off |
+| 6 | `COLORTERM=truecolor` or `24bit` | Truecolour |
+| 6 | `TERM` contains `256color` | 256 colours |
+| 6 | Windows only: `WT_SESSION` set, or `TERM_PROGRAM=vscode` | Truecolour |
+| 6 | Anything else | 16 colours |
+
+Two consequences worth knowing:
+
+- Piped or redirected output has no escape sequences unless `FORCE_COLOR` or
+  `CLICOLOR_FORCE` is set. Off means none at all, bold and underline included.
+- `CI` is not a signal. A CI job that wants colour in its logs sets
+  `FORCE_COLOR=1` (or `2`, `3`) or `CLICOLOR_FORCE=1`.
 
 Override programmatically:
 
@@ -215,11 +230,11 @@ use spraypaint::{set_color_level, ColorLevel};
 
 set_color_level(ColorLevel::TrueColor);
 // or
-set_color_level(ColorLevel::None); // disable color
+set_color_level(ColorLevel::Off); // no escape sequences at all
 ```
 
-Colors automatically downgrade when the terminal doesn't support them:
-- TrueColor → Xterm256 → Basic16 → no color
+A colour the level cannot show is downgraded to its nearest equivalent:
+`TrueColor` → `Ansi256` → `Ansi16`. At `Off` nothing is emitted.
 
 ---
 

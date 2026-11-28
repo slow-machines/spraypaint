@@ -16,7 +16,7 @@ const MAX_PARAMS: usize = 11;
 
 pub(crate) fn write_open(f: &mut fmt::Formatter<'_>, style: &Style) -> fmt::Result {
     let level = crate::detect::color_level();
-    if level == ColorLevel::None {
+    if level == ColorLevel::Off {
         return Ok(());
     }
     let mut params = Params::default();
@@ -36,7 +36,7 @@ pub(crate) fn write_open(f: &mut fmt::Formatter<'_>, style: &Style) -> fmt::Resu
 
 pub(crate) fn write_close(f: &mut fmt::Formatter<'_>, style: &Style) -> fmt::Result {
     let level = crate::detect::color_level();
-    if level == ColorLevel::None {
+    if level == ColorLevel::Off {
         return Ok(());
     }
     let has_style = style.fg.is_some() || style.bg.is_some() || !style.attrs.is_empty();

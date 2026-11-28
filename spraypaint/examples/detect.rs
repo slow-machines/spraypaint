@@ -1,6 +1,7 @@
 //! cargo run --example detect
 //!
-//! Try: NO_COLOR=1, FORCE_COLOR=3, COLORTERM=truecolor
+//! Try: NO_COLOR=1, FORCE_COLOR=3, CLICOLOR_FORCE=1, COLORTERM=truecolor,
+//! or pipe the output through `cat`.
 
 use spraypaint::{ColorLevel, Colorize, color_level, set_color_level};
 
@@ -18,18 +19,18 @@ fn main() {
     render_samples();
 
     println!();
-    println!("--- Forcing Xterm256 ---");
-    set_color_level(ColorLevel::Xterm256);
+    println!("--- Forcing Ansi256 ---");
+    set_color_level(ColorLevel::Ansi256);
     render_samples();
 
     println!();
-    println!("--- Forcing Basic16 ---");
-    set_color_level(ColorLevel::Basic16);
+    println!("--- Forcing Ansi16 ---");
+    set_color_level(ColorLevel::Ansi16);
     render_samples();
 
     println!();
-    println!("--- Forcing No Color ---");
-    set_color_level(ColorLevel::None);
+    println!("--- Forcing Off ---");
+    set_color_level(ColorLevel::Off);
     render_samples();
 }
 

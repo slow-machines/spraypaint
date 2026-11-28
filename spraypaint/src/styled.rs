@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn no_color_strips_ansi() {
-        let _guard = at(ColorLevel::None);
+        let _guard = at(ColorLevel::Off);
         let s = Style::new().red().bold().apply("hello");
         let rendered = s.to_string();
         assert_eq!(rendered, "hello");

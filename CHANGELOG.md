@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Migrating from 0.2
+
+| 0.2 | 0.3 |
+|---|---|
+| `ColorLevel::None` | `ColorLevel::Off` |
+| `ColorLevel::Basic16` | `ColorLevel::Ansi16` |
+| `ColorLevel::Xterm256` | `ColorLevel::Ansi256` |
+| `CI` set gives 16 colours, even when the output is piped | `CI` is not a signal. A CI job that wants colour sets `FORCE_COLOR=1` (or `2`, `3`) or `CLICOLOR_FORCE=1`. |
+| Piped or redirected output gets escapes whenever `TERM` or `COLORTERM` is recognised | Output that is not a terminal is `Off`. Set `FORCE_COLOR` or `CLICOLOR_FORCE` to colour it. |
+| `FORCE_COLOR=0` and `FORCE_COLOR=false` give 16 colours | Both give `Off`. |
+| `NO_COLOR=""` (set but empty) turns colour off | An empty variable counts as unset, for every variable detection reads. |
+| A `TERM` of `xterm…`, `screen…`, `tmux…`, `vte…`, `linux` or `rxvt` gives 16 colours without a terminal check | Any terminal gives at least 16 colours unless `TERM=dumb` or `CLICOLOR=0`; `TERM` only raises the depth, when it contains `256color`. |
+| `COLORTERM` and `TERM` are matched ignoring ASCII case; `FORCE_COLOR` is trimmed | Values are matched exactly as written: `truecolor`, `24bit`, `256color`, `dumb`. |
+
+### Added
+
+- Detection reads `CLICOLOR_FORCE` and `CLICOLOR`. `CLICOLOR_FORCE` set to
+  anything but `0` turns colour on even when the output is piped, at the
+  depth `COLORTERM` and `TERM` report; `CLICOLOR=0` turns colour off on a
+  terminal ([#27](https://github.com/slow-machines/spraypaint/issues/27)).
+- `FORCE_COLOR` accepts `true` (16 colours) and `false` (off).
+
+### Changed
+
+- **Breaking:** the `ColorLevel` variants are `Off`, `Ansi16`, `Ansi256` and
+  `TrueColor` (were `None`, `Basic16`, `Xterm256`, `TrueColor`), as decided in
+  [issue #9](https://github.com/slow-machines/spraypaint/issues/9).
+- **Breaking:** the colour level is detected by a fixed six-step precedence
+  (ADR 0007): `NO_COLOR`; `FORCE_COLOR`; `CLICOLOR_FORCE`; not a terminal;
+  `TERM=dumb` or `CLICOLOR=0`; then depth from `COLORTERM` and `TERM`. Empty
+  variables count as unset. The README's detection table lists every row, and
+  the table is part of the semver contract from here on.
+- Detection is a pure function of an environment lookup and a terminal flag,
+  with one unit test per precedence row and edge case.
+
+### Removed
+
+- **Breaking:** `CI` is no longer a detection signal. It used to force 16
+  colours even into a pipe.
+
+### Fixed
+
+- Piped or redirected output no longer receives escape sequences just because
+  `TERM` or `COLORTERM` is recognised: the terminal check now comes before
+  the depth signals
+  ([#27](https://github.com/slow-machines/spraypaint/issues/27)).
+- `FORCE_COLOR=0` turns colour off instead of on.
+- `NO_COLOR=""` no longer counts as set.
+
 ## [0.2.0] - 2026-11-28
 
 ### Migrating from 0.1

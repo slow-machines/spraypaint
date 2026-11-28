@@ -106,7 +106,7 @@ style_table!(gradient_methods);
 
 impl fmt::Display for Gradient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if crate::detect::color_level() == ColorLevel::None {
+        if crate::detect::color_level() == ColorLevel::Off {
             return f.write_str(&self.text);
         }
         let last = self.text.chars().count().saturating_sub(1);
@@ -126,29 +126,4 @@ impl fmt::Display for Gradient {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Generates the test that calls every background and attribute style
-    /// token on [`Gradient`].
-    macro_rules! parity_tests {
-        (
-            colors { $($fg:ident $bg:ident $color:ident $doc:literal;)* }
-            attrs { $($attr:ident $flag:ident $attr_doc:literal;)* }
-        ) => {
-            #[test]
-            fn every_background_and_attribute_token_is_a_method() {
-                let plain = || Gradient::new("x", []);
-                $(assert_eq!(plain().$bg().base_style, Style::new().$bg());)*
-                $(assert_eq!(plain().$attr().base_style, Style::new().$attr());)*
-            }
-        };
-    }
-    style_table!(parity_tests);
-
-    #[test]
-    fn style_merges_onto_earlier_styles() {
-        let gradient = Gradient::new("x", []).bold().style(Style::new().on_red());
-        assert_eq!(gradient.base_style, Style::new().bold().on_red());
-    }
-}
+mod tests;
