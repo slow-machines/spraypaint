@@ -34,7 +34,7 @@
 //! set_color_level(ColorLevel::TrueColor);
 //! ```
 #![warn(missing_docs)]
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 #![allow(clippy::module_name_repetitions)]
 
 pub(crate) mod ansi;
@@ -53,7 +53,7 @@ pub use color::Color;
 pub use detect::{ColorLevel, color_level, set_color_level};
 pub use ext::Colorize;
 pub use gradient::Gradient;
-pub use style::{Attrs, Style};
+pub use style::Style;
 pub use styled::Styled;
 pub use utils::strip_ansi;
 
