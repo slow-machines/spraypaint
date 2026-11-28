@@ -54,32 +54,35 @@ impl<T: fmt::Display> Styled<T> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Mutex, MutexGuard};
+
     use super::*;
     use crate::detect::{set_color_level, ColorLevel};
 
-    fn with_truecolor<F: FnOnce()>(f: F) {
-        set_color_level(ColorLevel::TrueColor);
-        f();
-        set_color_level(ColorLevel::TrueColor);
+    // The colour level is process-wide; the lock stops these tests racing.
+    static LEVEL_LOCK: Mutex<()> = Mutex::new(());
+
+    fn at(level: ColorLevel) -> MutexGuard<'static, ()> {
+        let guard = LEVEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        set_color_level(level);
+        guard
     }
 
     #[test]
     fn display_contains_reset() {
-        with_truecolor(|| {
-            let s = Style::new().red().bold().apply("hello");
-            let rendered = s.to_string();
-            assert!(rendered.contains("\x1b["), "should contain escape");
-            assert!(rendered.contains("\x1b[0m"), "should contain reset");
-            assert!(rendered.contains("hello"), "should contain text");
-        });
+        let _guard = at(ColorLevel::TrueColor);
+        let s = Style::new().red().bold().apply("hello");
+        let rendered = s.to_string();
+        assert!(rendered.contains("\x1b["), "should contain escape");
+        assert!(rendered.contains("\x1b[0m"), "should contain reset");
+        assert!(rendered.contains("hello"), "should contain text");
     }
 
     #[test]
     fn no_color_strips_ansi() {
-        set_color_level(ColorLevel::None);
+        let _guard = at(ColorLevel::None);
         let s = Style::new().red().bold().apply("hello");
         let rendered = s.to_string();
         assert_eq!(rendered, "hello");
-        set_color_level(ColorLevel::TrueColor);
     }
 }

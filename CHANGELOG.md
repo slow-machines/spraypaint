@@ -21,3 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Removed an empty `if` in the `paint!` argument parser that failed Clippy under
   `-D warnings`. No behaviour change.
+- Tests that set the process-wide colour level now take a lock first. They ran
+  in parallel and overwrote each other's level, so the integration suite failed
+  intermittently (24 of 30 local runs).
