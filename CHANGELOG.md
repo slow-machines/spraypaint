@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `repository` field in both crate manifests, so crates.io and docs.rs link back
   to the source.
 
+### Changed
+
+- CI: nightly test jobs no longer fail the workflow, so a nightly compiler
+  regression cannot block `main`.
+
 ### Fixed
 
 - Removed an empty `if` in the `paint!` argument parser that failed Clippy under
