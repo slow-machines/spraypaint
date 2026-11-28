@@ -153,24 +153,31 @@ loud_error.apply("LOUD ERROR").paint();
 ```rust
 use spraypaint::{Color, Colorize};
 
-// Two-stop gradient
-"Red to Cyan".gradient(Color::RED, Color::CYAN).paint();
+// Two stops
+"Red to Cyan".gradient([Color::RED, Color::CYAN]).paint();
 
-// Multi-stop (full rainbow)
-let stops = vec![
+// Any number of stops (full rainbow)
+let stops = [
     Color::rgb(255, 0, 0),
     Color::rgb(255, 165, 0),
     Color::rgb(255, 255, 0),
     Color::rgb(0, 255, 0),
     Color::rgb(0, 0, 255),
 ];
-"The quick brown fox".gradient_multi(stops).paint();
+"The quick brown fox".gradient(stops).paint();
 
 // Hex stops
 let from = Color::from_hex("#6c5ce7").unwrap();
 let to   = Color::from_hex("#fd79a8").unwrap();
-"Purple to Pink".gradient(from, to).paint();
+"Purple to Pink".gradient([from, to]).paint();
+
+// Attributes and backgrounds chain as on any styled value
+"Bold on black".gradient([Color::CYAN, Color::MAGENTA]).bold().on_black().paint();
 ```
+
+`gradient` takes any iterator of `Color`. It never panics: with no stops the
+text is plain, and with one stop it is a solid colour. The colour advances per
+`char`, and each one is downgraded to the terminal's colour level.
 
 ---
 

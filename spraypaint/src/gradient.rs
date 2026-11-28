@@ -1,123 +1,121 @@
 //! Per-character color gradient rendering.
 
 use std::fmt;
+use std::io::Write as _;
 
 use crate::ansi;
 use crate::color::Color;
 use crate::detect::ColorLevel;
 use crate::style::Style;
+use crate::table::style_table;
 
-/// A string with a color gradient applied per character.
+mod interpolate;
+mod palette;
+
+/// Text whose foreground colour changes from one stop to the next, one `char`
+/// at a time.
 ///
-/// Created via [`Colorize::gradient`](crate::Colorize::gradient) or
-/// [`Colorize::gradient_multi`](crate::Colorize::gradient_multi).
+/// Created with [`Colorize::gradient`](crate::Colorize::gradient) or
+/// [`Gradient::new`]. Any number of stops is valid: none leaves the text
+/// plain and one colours it solid.
+///
+/// ```
+/// use spraypaint::{Color, Colorize};
+///
+/// "Sunset".gradient([Color::RED, Color::YELLOW, Color::MAGENTA]).bold().paint();
+/// ```
+///
+/// Each character's colour is downgraded to the colour level like any other
+/// colour. The exact colours between stops are not part of the API contract.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Gradient {
-    pub(crate) text: String,
-    pub(crate) stops: Vec<Color>,
-    pub(crate) base_style: Style,
+    text: String,
+    stops: Vec<Color>,
+    base_style: Style,
 }
 
 impl Gradient {
-    /// Two-stop gradient from `from` to `to`.
-    pub fn new(text: impl Into<String>, from: Color, to: Color) -> Self {
+    /// A gradient across `text` through `stops`, in order.
+    pub fn new(text: impl Into<String>, stops: impl IntoIterator<Item = Color>) -> Self {
         Self {
             text: text.into(),
-            stops: vec![from, to],
+            stops: stops.into_iter().collect(),
             base_style: Style::new(),
         }
     }
 
-    /// Multi-stop gradient. Panics if `stops` has fewer than 2 elements.
-    pub fn multi_stop(text: impl Into<String>, stops: Vec<Color>) -> Self {
-        assert!(
-            stops.len() >= 2,
-            "gradient requires at least two color stops"
-        );
-        Self {
-            text: text.into(),
-            stops,
-            base_style: Style::new(),
-        }
-    }
-
-    /// Layer additional attributes (bold, italic, etc.) on top.
-    pub fn with_style(mut self, style: Style) -> Self {
+    /// Layer a [`Style`] under the gradient. The gradient stays the
+    /// foreground: it replaces the style's foreground colour wherever the
+    /// gradient has a colour.
+    pub fn style(mut self, style: Style) -> Self {
         self.base_style = self.base_style.merge(style);
         self
     }
 
-    /// Print to stdout with trailing newline.
+    /// Print to stdout with a trailing newline.
     pub fn paint(&self) {
         println!("{self}");
     }
 
-    /// Print to stdout without trailing newline.
+    /// Print to stdout without a trailing newline (flushes immediately).
     pub fn paint_inline(&self) {
         print!("{self}");
+        let _ = std::io::stdout().flush();
     }
 
-    /// Print to stderr with trailing newline.
+    /// Print to stderr with a trailing newline.
     pub fn paint_err(&self) {
         eprintln!("{self}");
     }
 
-    /// Bold.
-    pub fn bold(self) -> Self {
-        self.with_style(Style::new().bold())
-    }
-    /// Dim.
-    pub fn dim(self) -> Self {
-        self.with_style(Style::new().dim())
-    }
-    /// Italic.
-    pub fn italic(self) -> Self {
-        self.with_style(Style::new().italic())
-    }
-    /// Underline.
-    pub fn underline(self) -> Self {
-        self.with_style(Style::new().underline())
-    }
-    /// Slow blink.
-    pub fn blink(self) -> Self {
-        self.with_style(Style::new().blink())
-    }
-    /// Rapid blink.
-    pub fn blink_fast(self) -> Self {
-        self.with_style(Style::new().blink_fast())
-    }
-    /// Reverse video.
-    pub fn reverse(self) -> Self {
-        self.with_style(Style::new().reverse())
-    }
-    /// Strikethrough.
-    pub fn strikethrough(self) -> Self {
-        self.with_style(Style::new().strikethrough())
+    /// The style of the character at `t` (0.0 = first, 1.0 = last).
+    fn style_at(&self, t: f32) -> Style {
+        match interpolate::color_at(&self.stops, t) {
+            Some(color) => self.base_style.fg(color),
+            None => self.base_style,
+        }
     }
 }
 
+/// Generates one [`Gradient`] method per background and attribute style
+/// token in the table. Foreground tokens are skipped: the gradient is the
+/// foreground.
+macro_rules! gradient_methods {
+    (
+        colors { $($fg:ident $bg:ident $color:ident $doc:literal;)* }
+        attrs { $($attr:ident $flag:ident $attr_doc:literal;)* }
+    ) => {
+        impl Gradient {
+            $(
+                #[doc = concat!($doc, " background.")]
+                pub fn $bg(self) -> Self {
+                    self.style(Style::new().$bg())
+                }
+            )*
+            $(
+                #[doc = concat!($attr_doc, ".")]
+                pub fn $attr(self) -> Self {
+                    self.style(Style::new().$attr())
+                }
+            )*
+        }
+    };
+}
+style_table!(gradient_methods);
+
 impl fmt::Display for Gradient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let level = crate::detect::color_level();
-
-        if level == ColorLevel::None {
-            return write!(f, "{}", self.text);
+        if crate::detect::color_level() == ColorLevel::None {
+            return f.write_str(&self.text);
         }
-
-        let chars: Vec<char> = self.text.chars().collect();
-        let n = chars.len();
-
-        if n == 0 {
-            return Ok(());
-        }
-
-        for (i, &ch) in chars.iter().enumerate() {
-            let t = if n == 1 {
-                0.0_f32
+        let last = self.text.chars().count().saturating_sub(1);
+        for (i, ch) in self.text.chars().enumerate() {
+            let t = if last == 0 {
+                0.0
             } else {
-                i as f32 / (n - 1) as f32
+                i as f32 / last as f32
             };
-            let color = interpolate(&self.stops, t);
-            let style = self.base_style.fg(color);
+            let style = self.style_at(t);
             ansi::write_open(f, &style)?;
             write!(f, "{ch}")?;
             ansi::write_close(f, &style)?;
@@ -126,118 +124,30 @@ impl fmt::Display for Gradient {
     }
 }
 
-fn interpolate(stops: &[Color], t: f32) -> Color {
-    let segments = stops.len() - 1;
-    let scaled = t * segments as f32;
-    let segment = (scaled.floor() as usize).min(segments - 1);
-    let local_t = scaled - segment as f32;
-
-    let a = to_rgb(stops[segment]);
-    let b = to_rgb(stops[segment + 1]);
-
-    let r = lerp(a.0, b.0, local_t);
-    let g = lerp(a.1, b.1, local_t);
-    let bl = lerp(a.2, b.2, local_t);
-
-    Color::Rgb(r, g, bl)
-}
-
-fn lerp(a: u8, b: u8, t: f32) -> u8 {
-    (a as f32 + (b as f32 - a as f32) * t).round() as u8
-}
-
-fn to_rgb(color: Color) -> (u8, u8, u8) {
-    match color {
-        Color::Rgb(r, g, b) => (r, g, b),
-        Color::Xterm(idx) => xterm256_to_rgb(idx),
-        Color::Ansi(c) => ansi_to_rgb(c),
-    }
-}
-
-fn xterm256_to_rgb(idx: u8) -> (u8, u8, u8) {
-    match idx {
-        0 => (0, 0, 0),
-        1 => (128, 0, 0),
-        2 => (0, 128, 0),
-        3 => (128, 128, 0),
-        4 => (0, 0, 128),
-        5 => (128, 0, 128),
-        6 => (0, 128, 128),
-        7 => (192, 192, 192),
-        8 => (128, 128, 128),
-        9 => (255, 0, 0),
-        10 => (0, 255, 0),
-        11 => (255, 255, 0),
-        12 => (0, 0, 255),
-        13 => (255, 0, 255),
-        14 => (0, 255, 255),
-        15 => (255, 255, 255),
-        16..=231 => {
-            let v = idx - 16;
-            let ri = v / 36;
-            let gi = (v % 36) / 6;
-            let bi = v % 6;
-            let scale = |i: u8| if i == 0 { 0 } else { 55 + i * 40 };
-            (scale(ri), scale(gi), scale(bi))
-        }
-        232..=255 => {
-            let level = 8 + (idx - 232) * 10;
-            (level, level, level)
-        }
-    }
-}
-
-fn ansi_to_rgb(c: crate::color::AnsiColor) -> (u8, u8, u8) {
-    use crate::color::AnsiColor::{
-        Black, Blue, BrightBlack, BrightBlue, BrightCyan, BrightGreen, BrightMagenta, BrightRed,
-        BrightWhite, BrightYellow, Cyan, Green, Magenta, Red, White, Yellow,
-    };
-    match c {
-        Black => (0, 0, 0),
-        Red => (170, 0, 0),
-        Green => (0, 170, 0),
-        Yellow => (170, 170, 0),
-        Blue => (0, 0, 170),
-        Magenta => (170, 0, 170),
-        Cyan => (0, 170, 170),
-        White => (170, 170, 170),
-        BrightBlack => (85, 85, 85),
-        BrightRed => (255, 85, 85),
-        BrightGreen => (85, 255, 85),
-        BrightYellow => (255, 255, 85),
-        BrightBlue => (85, 85, 255),
-        BrightMagenta => (255, 85, 255),
-        BrightCyan => (85, 255, 255),
-        BrightWhite => (255, 255, 255),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn interpolate_midpoint() {
-        let stops = vec![Color::Rgb(0, 0, 0), Color::Rgb(100, 200, 50)];
-        let mid = interpolate(&stops, 0.5);
-        assert_eq!(mid, Color::Rgb(50, 100, 25));
+    /// Generates the test that calls every background and attribute style
+    /// token on [`Gradient`].
+    macro_rules! parity_tests {
+        (
+            colors { $($fg:ident $bg:ident $color:ident $doc:literal;)* }
+            attrs { $($attr:ident $flag:ident $attr_doc:literal;)* }
+        ) => {
+            #[test]
+            fn every_background_and_attribute_token_is_a_method() {
+                let plain = || Gradient::new("x", []);
+                $(assert_eq!(plain().$bg().base_style, Style::new().$bg());)*
+                $(assert_eq!(plain().$attr().base_style, Style::new().$attr());)*
+            }
+        };
     }
+    style_table!(parity_tests);
 
     #[test]
-    fn interpolate_start_end() {
-        let stops = vec![Color::Rgb(255, 0, 0), Color::Rgb(0, 0, 255)];
-        assert_eq!(interpolate(&stops, 0.0), Color::Rgb(255, 0, 0));
-        assert_eq!(interpolate(&stops, 1.0), Color::Rgb(0, 0, 255));
-    }
-
-    #[test]
-    fn multi_stop_three_colors() {
-        let stops = vec![
-            Color::Rgb(255, 0, 0),
-            Color::Rgb(0, 255, 0),
-            Color::Rgb(0, 0, 255),
-        ];
-        let c = interpolate(&stops, 0.25);
-        assert_eq!(c, Color::Rgb(128, 128, 0));
+    fn style_merges_onto_earlier_styles() {
+        let gradient = Gradient::new("x", []).bold().style(Style::new().on_red());
+        assert_eq!(gradient.base_style, Style::new().bold().on_red());
     }
 }

@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | 0.1 | 0.2 |
 |---|---|
 | `strip_ansi(s)` returns `String` | Returns `Cow<'_, str>`. Call `.into_owned()` where a `String` is needed. |
+| `"text".gradient(a, b)` | `"text".gradient([a, b])` |
+| `"text".gradient_multi(vec![a, b, c])`, `gradient_multi(stops.to_vec())` | `"text".gradient([a, b, c])`, `"text".gradient(stops)`. Any `IntoIterator<Item = Color>` works, and fewer than two stops no longer panics. |
+| `Gradient::new(text, a, b)` | `Gradient::new(text, [a, b])` |
+| `Gradient::multi_stop(text, stops)` | `Gradient::new(text, stops)` |
+| `gradient.with_style(style)` | `gradient.style(style)` |
 
 ### Added
 
@@ -44,6 +49,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   OSC sequences (`ESC ]` terminated by BEL or by `ESC \`) as well as CSI, so a
   later hyperlink feature does not change its contract. An unterminated CSI or
   OSC sequence is stripped to the end of the input.
+- **Breaking:** a gradient is created one way. `Colorize::gradient` and
+  `Gradient::new` take the stops as any `IntoIterator<Item = Color>`, so
+  `"text".gradient([Color::RED, Color::CYAN])` replaces `gradient(from, to)`.
+  `Colorize::gradient_multi` and `Gradient::multi_stop` are removed, and
+  `Gradient::style` replaces `Gradient::with_style`, matching `Styled` and
+  `Colorize`. A gradient no longer panics: no stops render plain text and one
+  stop renders a solid colour. Output for two or more stops is unchanged.
+- `Gradient` takes its attribute and background methods from the shared table
+  of style tokens, which adds `hidden` and the `on_` backgrounds (`on_blue`,
+  `on_bright_red`, …). It has no foreground methods, since the gradient is the
+  foreground. `Gradient` now derives `Debug`, `Clone` and `PartialEq`, and
+  `Gradient::paint_inline` flushes stdout, as `Styled::paint_inline` does.
 - Both crates use edition 2024 and the workspace uses `resolver = "3"`, so
   dependency resolution respects the declared MSRV. No public API change.
 - CI: a dedicated job checks the library targets on Rust 1.85 on every push,
