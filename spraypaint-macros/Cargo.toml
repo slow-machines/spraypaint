@@ -1,10 +1,10 @@
 [package]
 name = "spraypaint-macros"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Implementation detail of the spraypaint crate: its procedural macros. No semver promise for direct use."
-license = "MIT"
+license = "MIT OR Apache-2.0"
 repository = "https://github.com/slow-machines/spraypaint"
 documentation = "https://docs.rs/spraypaint-macros"
 readme = "../README.md"
