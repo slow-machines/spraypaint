@@ -20,7 +20,7 @@
 //!
 //! // Compose styled values for format strings / loggers
 //! let msg = "critical".red().bold();
-//! eprintln!("status: {msg}");
+//! println!("status: {msg}");
 //! # }
 //! ```
 //!
@@ -41,9 +41,10 @@
 //!
 //! ## Colour Levels
 //!
-//! The terminal's colour level is detected on first use from the environment
-//! and from whether the output is a terminal. [`color_level`] lists the
-//! precedence; in short:
+//! Each [`Stream`], stdout and stderr, has its own colour level, detected on
+//! first use from the environment and from whether that stream is a
+//! terminal. A program whose stdout is piped still gets colour on a terminal
+//! stderr. [`color_level`] lists the precedence; in short:
 //!
 //! - `NO_COLOR` turns colour off.
 //! - `FORCE_COLOR` (`0` to `3`) and `CLICOLOR_FORCE` decide the level even
@@ -56,9 +57,26 @@
 //! use spraypaint::{set_color_level, ColorLevel};
 //! set_color_level(ColorLevel::TrueColor);
 //! ```
+//!
+//! ### Which stream a render uses
+//!
+//! A `Display` impl cannot see where its output is going, so a styled value
+//! formatted with `println!`, `format!` or `to_string` renders at
+//! **stdout's** level. Three routes render at stderr's level:
+//! `paint!(stderr, …)`, `styled!(stderr, …)` and `.paint_err()`.
+//!
+//! This is a known limitation: `eprintln!("{}", x.red())` uses stdout's
+//! level, not stderr's. With stdout piped and stderr on a terminal it prints
+//! plain text. Write `x.red().paint_err()` or `paint!(stderr, "{red {x}}")`
+//! instead.
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 #![allow(clippy::module_name_repetitions)]
+
+// The macros expand to `::spraypaint::…` paths; this lets the crate's own
+// unit tests use them.
+#[cfg(all(test, feature = "macros"))]
+extern crate self as spraypaint;
 
 pub(crate) mod ansi;
 pub(crate) mod styled;
@@ -73,7 +91,7 @@ pub(crate) mod style;
 pub(crate) mod utils;
 
 pub use color::{AnsiColor, Color, ParseColorError};
-pub use detect::{ColorLevel, color_level, set_color_level};
+pub use detect::{ColorLevel, Stream, color_level, set_color_level};
 pub use ext::Colorize;
 pub use gradient::Gradient;
 pub use style::Style;
@@ -111,6 +129,8 @@ pub use spraypaint_macros::{paint, styled};
 /// ```
 #[doc(hidden)]
 pub mod __private {
+    #[cfg(feature = "macros")]
+    pub use crate::detect::stream::stderr_scope;
     #[cfg(feature = "macros")]
     pub use crate::ext::Colorize;
     pub use crate::table::STYLE_TOKENS;

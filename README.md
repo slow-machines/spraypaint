@@ -79,7 +79,11 @@ paint!(stderr, "{red.bold FATAL:} unrecoverable error");
 
 // styled! returns a String instead of printing
 let msg = styled!("{red.bold Error:} disk full");
-log::error!("{msg}");
+println!("{msg}");
+
+// styled!(stderr, ...) renders the String at stderr's colour level
+let warning = styled!(stderr, "{yellow.bold Warning:} disk almost full");
+eprintln!("{warning}");
 ```
 
 ### Recognized style tokens
@@ -130,7 +134,7 @@ use spraypaint::Colorize;
 // Without newline
 "loading".yellow().paint_inline();
 
-// To stderr
+// To stderr, at stderr's colour level
 "fatal".red().bold().paint_err();
 ```
 
@@ -197,8 +201,10 @@ text is plain, and with one stop it is a solid colour. The colour advances per
 
 ## Color Detection
 
-spraypaint detects the terminal's colour level on first use and caches it.
-The first row that applies decides; an empty variable counts as unset.
+stdout and stderr each have their own colour level, detected on first use and
+cached. A program whose stdout is piped still gets colour on a terminal
+stderr, and the reverse. For each stream, the first row that applies decides;
+an empty variable counts as unset.
 
 | Step | Signal | Colour level |
 |---|---|---|
@@ -209,7 +215,7 @@ The first row that applies decides; an empty variable counts as unset.
 | 2 | `FORCE_COLOR=3` | Truecolour |
 | 2 | `FORCE_COLOR` set to anything else | 16 colours |
 | 3 | `CLICOLOR_FORCE` set and not `0` | On, at the depth from step 6 |
-| 4 | The output is not a terminal (piped or redirected) | Off |
+| 4 | The stream is not a terminal (piped or redirected) | Off |
 | 5 | `TERM=dumb` or `CLICOLOR=0` | Off |
 | 6 | `COLORTERM=truecolor` or `24bit` | Truecolour |
 | 6 | `TERM` contains `256color` | 256 colours |
@@ -223,7 +229,30 @@ Two consequences worth knowing:
 - `CI` is not a signal. A CI job that wants colour in its logs sets
   `FORCE_COLOR=1` (or `2`, `3`) or `CLICOLOR_FORCE=1`.
 
-Override programmatically:
+Ask which level a stream resolved to with `color_level`:
+
+```rust
+use spraypaint::{color_level, ColorLevel, Stream};
+
+if color_level(Stream::Stderr) == ColorLevel::Off {
+    // stderr is piped, or the user asked for no colour
+}
+```
+
+### Which stream a render uses
+
+A `Display` impl cannot see where its output is going, so a styled value
+formatted with `println!`, `format!` or `.to_string()` renders at **stdout's**
+level. Three routes render at stderr's level: `paint!(stderr, …)`,
+`styled!(stderr, …)` and `.paint_err()`.
+
+Known limitation: `eprintln!("{}", x.red())` uses stdout's level, not
+stderr's. With stdout piped and stderr on a terminal it prints plain text.
+Write `x.red().paint_err()` or `paint!(stderr, "{red {x}}")` instead.
+
+### Overriding
+
+Override programmatically, for both streams:
 
 ```rust
 use spraypaint::{set_color_level, ColorLevel};

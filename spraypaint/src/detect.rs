@@ -1,18 +1,25 @@
-//! Colour level detection.
+//! Colour level detection, per stream.
 //!
-//! The level is detected on first use and cached; [`set_color_level`]
-//! overrides it. Detection is split in three:
+//! Each stream's level is detected on first use and cached;
+//! [`set_color_level`] overrides both. The module is split by concern:
 //!
 //! - `precedence`: the six-step table, a pure function of an environment
 //!   lookup and a terminal flag.
 //! - `depth`: step 6 of the table, with the platform-specific signals.
 //! - `probe`: the impure edge that reads the real environment and stream.
+//! - `cache`: one detected level per stream.
+//! - `overrides`: levels set by the caller, which beat detection.
+//! - `stream`: which stream the current render is for.
 
-use std::sync::atomic::{AtomicU8, Ordering};
-
+mod cache;
 mod depth;
+mod overrides;
 mod precedence;
 mod probe;
+pub(crate) mod stream;
+
+#[cfg(test)]
+pub(crate) use cache::fake_detection;
 
 /// An environment lookup: the value of a variable, or `None` when it is unset.
 type Env<'a> = &'a dyn Fn(&str) -> Option<String>;
@@ -34,72 +41,65 @@ pub enum ColorLevel {
     TrueColor = 3,
 }
 
-impl ColorLevel {
-    fn from_u8(v: u8) -> Self {
-        match v {
-            0 => Self::Off,
-            1 => Self::Ansi16,
-            2 => Self::Ansi256,
-            _ => Self::TrueColor,
-        }
-    }
+/// One of the two destinations a colour level is tracked for.
+///
+/// stdout and stderr each have their own level, so a program whose stdout is
+/// piped still gets colour on a terminal stderr, and the reverse.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Stream {
+    /// Standard output. Bare `Display` renders at this stream's level.
+    Stdout,
+    /// Standard error. `paint!(stderr, …)`, `styled!(stderr, …)` and
+    /// `.paint_err()` render at this stream's level.
+    Stderr,
 }
 
-const UNSET: u8 = 255;
-static LEVEL: AtomicU8 = AtomicU8::new(UNSET);
-
-/// The colour level in use: detected on the first call, then cached.
+/// The colour level `stream` resolves to.
 ///
-/// Detection reads the environment and whether stdout is a terminal, in this
-/// order of precedence. An empty variable counts as unset.
+/// A level set with [`set_color_level`] wins. Otherwise the level is
+/// detected, once per stream, and cached: the environment and the stream are
+/// read on the first call and never again.
+///
+/// Detection follows this precedence. An empty variable counts as unset.
 ///
 /// 1. `NO_COLOR` set: [`ColorLevel::Off`].
 /// 2. `FORCE_COLOR`: `0` or `false` is Off; `1` or `true` is Ansi16; `2` is
 ///    Ansi256; `3` is TrueColor; any other value is Ansi16.
 /// 3. `CLICOLOR_FORCE` set and not `0`: colour is on, at the depth from
 ///    step 6.
-/// 4. stdout is not a terminal: Off.
+/// 4. The stream is not a terminal: Off.
 /// 5. `TERM=dumb` or `CLICOLOR=0`: Off.
 /// 6. Depth: `COLORTERM` of `truecolor` or `24bit` is TrueColor; `TERM`
 ///    containing `256color` is Ansi256; otherwise Ansi16. On Windows,
 ///    `WT_SESSION` or `TERM_PROGRAM=vscode` is also TrueColor.
 ///
-/// Output that is piped or redirected therefore carries no escape sequences
-/// unless `FORCE_COLOR` or `CLICOLOR_FORCE` asks for them. `CI` is not a
-/// signal.
-pub fn color_level() -> ColorLevel {
-    let v = LEVEL.load(Ordering::Relaxed);
-    if v == UNSET {
-        let detected = probe::detect();
-        LEVEL
-            .compare_exchange(UNSET, detected as u8, Ordering::Relaxed, Ordering::Relaxed)
-            .ok();
-        ColorLevel::from_u8(LEVEL.load(Ordering::Relaxed))
-    } else {
-        ColorLevel::from_u8(v)
-    }
+/// A stream that is piped or redirected therefore carries no escape
+/// sequences unless `FORCE_COLOR` or `CLICOLOR_FORCE` asks for them. `CI` is
+/// not a signal.
+///
+/// ```
+/// use spraypaint::{ColorLevel, Stream, color_level};
+///
+/// if color_level(Stream::Stderr) == ColorLevel::Off {
+///     // stderr is piped, or the user asked for no colour.
+/// }
+/// ```
+#[must_use]
+pub fn color_level(stream: Stream) -> ColorLevel {
+    overrides::process_wide().unwrap_or_else(|| cache::detected(stream))
 }
 
-/// Force a colour level for the whole process, bypassing detection.
+/// Force a colour level for both streams, for the whole process, bypassing
+/// detection.
 pub fn set_color_level(level: ColorLevel) {
-    LEVEL.store(level as u8, Ordering::Relaxed);
+    overrides::set_process_wide(Some(level));
+}
+
+/// The level the render in progress on this thread uses: stdout's, unless a
+/// stderr scope is open.
+pub(crate) fn render_level() -> ColorLevel {
+    color_level(stream::current())
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn level_ordering() {
-        assert!(ColorLevel::Off < ColorLevel::Ansi16);
-        assert!(ColorLevel::Ansi16 < ColorLevel::Ansi256);
-        assert!(ColorLevel::Ansi256 < ColorLevel::TrueColor);
-    }
-
-    #[test]
-    fn round_trip_u8() {
-        for v in 0u8..=3 {
-            assert_eq!(ColorLevel::from_u8(v) as u8, v);
-        }
-    }
-}
+mod tests;

@@ -15,7 +15,7 @@ const RESET: &str = "\x1b[0m";
 const MAX_PARAMS: usize = 11;
 
 pub(crate) fn write_open(f: &mut fmt::Formatter<'_>, style: &Style) -> fmt::Result {
-    let level = crate::detect::color_level();
+    let level = crate::detect::render_level();
     if level == ColorLevel::Off {
         return Ok(());
     }
@@ -35,7 +35,7 @@ pub(crate) fn write_open(f: &mut fmt::Formatter<'_>, style: &Style) -> fmt::Resu
 }
 
 pub(crate) fn write_close(f: &mut fmt::Formatter<'_>, style: &Style) -> fmt::Result {
-    let level = crate::detect::color_level();
+    let level = crate::detect::render_level();
     if level == ColorLevel::Off {
         return Ok(());
     }

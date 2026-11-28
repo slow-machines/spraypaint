@@ -1,13 +1,17 @@
 //! cargo run --example detect
 //!
 //! Try: NO_COLOR=1, FORCE_COLOR=3, CLICOLOR_FORCE=1, COLORTERM=truecolor,
-//! or pipe the output through `cat`.
+//! or pipe the output through `cat`. The two streams are detected separately:
+//! `cargo run --example detect | cat` leaves stderr coloured.
 
-use spraypaint::{ColorLevel, Colorize, color_level, set_color_level};
+use spraypaint::{ColorLevel, Colorize, Stream, color_level, set_color_level};
 
 fn main() {
-    let level = color_level();
-    println!("Detected color level: {:?}", level);
+    println!("stdout colour level: {:?}", color_level(Stream::Stdout));
+    println!("stderr colour level: {:?}", color_level(Stream::Stderr));
+    "This line is on stderr, at stderr's level"
+        .green()
+        .paint_err();
 
     println!();
     println!("--- Rendering at detected level ---");

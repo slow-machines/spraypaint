@@ -6,6 +6,7 @@ use std::io::Write as _;
 use crate::ansi;
 use crate::color::Color;
 use crate::detect::ColorLevel;
+use crate::detect::stream::stderr_scope;
 use crate::style::Style;
 use crate::table::style_table;
 
@@ -26,7 +27,7 @@ mod palette;
 /// ```
 ///
 /// Each character's colour is downgraded to the colour level like any other
-/// colour. The exact colours between stops are not part of the API contract.
+/// colour: stdout's level, except in [`paint_err`](Gradient::paint_err). The exact colours between stops are not part of the API contract.
 #[must_use = "Gradient does nothing until it is displayed or painted"]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gradient {
@@ -64,8 +65,11 @@ impl Gradient {
         let _ = std::io::stdout().flush();
     }
 
-    /// Print to stderr with a trailing newline.
+    /// Print to stderr with a trailing newline, at stderr's colour level.
+    ///
+    /// Unlike `eprintln!("{}", self)`, which renders at stdout's level.
     pub fn paint_err(&self) {
+        let _scope = stderr_scope();
         eprintln!("{self}");
     }
 
@@ -106,7 +110,7 @@ style_table!(gradient_methods);
 
 impl fmt::Display for Gradient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if crate::detect::color_level() == ColorLevel::Off {
+        if crate::detect::render_level() == ColorLevel::Off {
             return f.write_str(&self.text);
         }
         let last = self.text.chars().count().saturating_sub(1);

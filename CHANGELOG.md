@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `ColorLevel::None` | `ColorLevel::Off` |
 | `ColorLevel::Basic16` | `ColorLevel::Ansi16` |
 | `ColorLevel::Xterm256` | `ColorLevel::Ansi256` |
+| `color_level()` | `color_level(Stream::Stdout)`, or `color_level(Stream::Stderr)` for stderr's level. |
+| `paint!(stderr, …)` and `.paint_err()` render at stdout's colour level | They render at stderr's. Code that relied on stdout's level for stderr text formats it with `styled!` and writes it with `eprintln!`. |
 | `CI` set gives 16 colours, even when the output is piped | `CI` is not a signal. A CI job that wants colour sets `FORCE_COLOR=1` (or `2`, `3`) or `CLICOLOR_FORCE=1`. |
 | Piped or redirected output gets escapes whenever `TERM` or `COLORTERM` is recognised | Output that is not a terminal is `Off`. Set `FORCE_COLOR` or `CLICOLOR_FORCE` to colour it. |
 | `FORCE_COLOR=0` and `FORCE_COLOR=false` give 16 colours | Both give `Off`. |
@@ -28,6 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   depth `COLORTERM` and `TERM` report; `CLICOLOR=0` turns colour off on a
   terminal ([#27](https://github.com/slow-machines/spraypaint/issues/27)).
 - `FORCE_COLOR` accepts `true` (16 colours) and `false` (off).
+- `Stream`, an enum of `Stdout` and `Stderr`, at the crate root. stdout and
+  stderr each have their own colour level, detected once on first use and
+  cached, so a program whose stdout is piped still gets colour on a terminal
+  stderr, and the reverse
+  ([#28](https://github.com/slow-machines/spraypaint/issues/28), ADR 0007).
+- `styled!(stderr, …)` returns a `String` rendered at stderr's colour level,
+  for text that will be written to stderr by other means.
 
 ### Changed
 
@@ -39,6 +48,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TERM=dumb` or `CLICOLOR=0`; then depth from `COLORTERM` and `TERM`. Empty
   variables count as unset. The README's detection table lists every row, and
   the table is part of the semver contract from here on.
+- **Breaking:** `color_level` takes the `Stream` to answer for:
+  `color_level(Stream::Stdout)`.
+- `set_color_level` overrides both streams.
+- Bare `Display` (`println!`, `format!`, `.to_string()`) renders at stdout's
+  colour level. `eprintln!("{}", x.red())` therefore uses stdout's level, not
+  stderr's; this limitation is documented in the README and the crate docs.
 - Detection is a pure function of an environment lookup and a terminal flag,
   with one unit test per precedence row and edge case.
 
@@ -53,6 +68,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TERM` or `COLORTERM` is recognised: the terminal check now comes before
   the depth signals
   ([#27](https://github.com/slow-machines/spraypaint/issues/27)).
+- `paint!(stderr, …)` and `.paint_err()` (on `Styled` and `Gradient`) render
+  at stderr's colour level. They used stdout's, so they sent escapes into a
+  redirected stderr, or plain text to a terminal stderr when stdout was piped
+  ([#28](https://github.com/slow-machines/spraypaint/issues/28)).
 - `FORCE_COLOR=0` turns colour off instead of on.
 - `NO_COLOR=""` no longer counts as set.
 
