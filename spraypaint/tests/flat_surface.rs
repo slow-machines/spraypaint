@@ -5,7 +5,7 @@
 
 use spraypaint::{
     AnsiColor, Color, ColorLevel, Colorize, Gradient, Stream, Style, Styled, color_level,
-    set_color_level, strip_ansi,
+    set_color_level, strip_ansi, with_color_level,
 };
 #[cfg(feature = "macros")]
 use spraypaint::{paint, styled};
@@ -26,7 +26,8 @@ fn types_are_at_the_root() {
 fn functions_are_at_the_root() {
     let level: ColorLevel = color_level(Stream::Stdout);
     let _: fn(Stream) -> ColorLevel = color_level;
-    let _: fn(ColorLevel) = set_color_level;
+    let _: fn(Option<ColorLevel>) = set_color_level;
+    assert_eq!(with_color_level(ColorLevel::Off, || 1), 1);
     assert_eq!(strip_ansi("x"), "x");
     let _ = level;
 }

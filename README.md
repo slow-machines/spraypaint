@@ -74,7 +74,7 @@ paint!("Hello {green.bold {name}}, you have {cyan {count}} messages.");
 // No newline (like print!)
 paint!(inline, "{yellow Loading...}");
 
-// To stderr
+// To stderr, at stderr's colour level
 paint!(stderr, "{red.bold FATAL:} unrecoverable error");
 
 // styled! returns a String instead of printing
@@ -252,15 +252,33 @@ Write `x.red().paint_err()` or `paint!(stderr, "{red {x}}")` instead.
 
 ### Overriding
 
-Override programmatically, for both streams:
+`set_color_level` overrides both streams for the whole process; `None` returns
+to detection:
 
 ```rust
 use spraypaint::{set_color_level, ColorLevel};
 
-set_color_level(ColorLevel::TrueColor);
-// or
-set_color_level(ColorLevel::Off); // no escape sequences at all
+set_color_level(Some(ColorLevel::TrueColor)); // e.g. --color=always
+set_color_level(Some(ColorLevel::Off));       // no escape sequences at all
+set_color_level(None);                        // back to detection
 ```
+
+`with_color_level` overrides both streams on the current thread for the
+duration of a closure. The previous state is restored when the closure
+returns, and when it panics. Use it in tests, which run in parallel:
+
+```rust
+use spraypaint::{with_color_level, ColorLevel, Colorize};
+
+#[test]
+fn errors_are_red() {
+    let rendered = with_color_level(ColorLevel::Ansi16, || "boom".red().to_string());
+    assert_eq!(rendered, "\x1b[31mboom\x1b[0m");
+}
+```
+
+The lookup order is: scoped override (`with_color_level`), then process-wide
+override (`set_color_level`), then detection.
 
 A colour the level cannot show is downgraded to its nearest equivalent:
 `TrueColor` → `Ansi256` → `Ansi16`. At `Off` nothing is emitted.

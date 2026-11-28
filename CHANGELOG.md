@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `ColorLevel::Basic16` | `ColorLevel::Ansi16` |
 | `ColorLevel::Xterm256` | `ColorLevel::Ansi256` |
 | `color_level()` | `color_level(Stream::Stdout)`, or `color_level(Stream::Stderr)` for stderr's level. |
+| `set_color_level(level)` | `set_color_level(Some(level))`. `set_color_level(None)` returns to detection. |
+| A test that calls `set_color_level` and guards it with a mutex | `with_color_level(level, \|\| …)`: scoped to the test's thread, so no lock is needed. |
 | `paint!(stderr, …)` and `.paint_err()` render at stdout's colour level | They render at stderr's. Code that relied on stdout's level for stderr text formats it with `styled!` and writes it with `eprintln!`. |
 | `CI` set gives 16 colours, even when the output is piped | `CI` is not a signal. A CI job that wants colour sets `FORCE_COLOR=1` (or `2`, `3`) or `CLICOLOR_FORCE=1`. |
 | Piped or redirected output gets escapes whenever `TERM` or `COLORTERM` is recognised | Output that is not a terminal is `Off`. Set `FORCE_COLOR` or `CLICOLOR_FORCE` to colour it. |
@@ -35,6 +37,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cached, so a program whose stdout is piped still gets colour on a terminal
   stderr, and the reverse
   ([#28](https://github.com/slow-machines/spraypaint/issues/28), ADR 0007).
+- `with_color_level(level, || …)` overrides the colour level of both streams
+  on the current thread for the duration of the closure and returns the
+  closure's value. The previous state is restored afterwards, including when
+  the closure panics; nested calls restore the outer level
+  ([#29](https://github.com/slow-machines/spraypaint/issues/29)).
+- `set_color_level(None)` removes the process-wide override and returns to
+  the detected levels.
 - `styled!(stderr, …)` returns a `String` rendered at stderr's colour level,
   for text that will be written to stderr by other means.
 
@@ -50,7 +59,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the table is part of the semver contract from here on.
 - **Breaking:** `color_level` takes the `Stream` to answer for:
   `color_level(Stream::Stdout)`.
-- `set_color_level` overrides both streams.
+- **Breaking:** `set_color_level` takes `Option<ColorLevel>`. `Some(level)`
+  overrides both streams for the whole process; `None` returns to detection.
+- The colour level is looked up in a fixed order: the scoped override of
+  `with_color_level`, then the process-wide override of `set_color_level`,
+  then detection.
+- The crate's own tests pin the level with `with_color_level`. The mutex each
+  test file used to serialise `set_color_level` calls is gone, and the suite
+  runs fully in parallel.
 - Bare `Display` (`println!`, `format!`, `.to_string()`) renders at stdout's
   colour level. `eprintln!("{}", x.red())` therefore uses stdout's level, not
   stderr's; this limitation is documented in the README and the crate docs.

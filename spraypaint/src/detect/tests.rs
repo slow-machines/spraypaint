@@ -1,7 +1,7 @@
 //! The colour level a stream resolves to, and the level a render uses.
 
 use super::stream::stderr_scope;
-use super::{ColorLevel, Stream, color_level, fake_detection, render_level};
+use super::{ColorLevel, Stream, color_level, fake_detection, render_level, with_color_level};
 
 #[test]
 fn levels_are_ordered() {
@@ -30,4 +30,13 @@ fn a_render_in_a_stderr_scope_uses_stderrs_level() {
     assert_eq!(render_level(), ColorLevel::Ansi16);
     drop(scope);
     assert_eq!(render_level(), ColorLevel::Off);
+}
+
+#[test]
+fn a_scoped_override_beats_both_streams_levels() {
+    let _fake = fake_detection(ColorLevel::Off, ColorLevel::Ansi16);
+    let _scope = stderr_scope();
+    let inside = with_color_level(ColorLevel::TrueColor, render_level);
+    assert_eq!(inside, ColorLevel::TrueColor);
+    assert_eq!(render_level(), ColorLevel::Ansi16);
 }

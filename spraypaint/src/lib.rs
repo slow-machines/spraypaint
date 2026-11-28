@@ -52,10 +52,24 @@
 //! - Piped or redirected output otherwise has no escape sequences.
 //! - `COLORTERM=truecolor` and a `TERM` containing `256color` set the depth.
 //!
-//! Override programmatically:
-//! ```rust,no_run
-//! use spraypaint::{set_color_level, ColorLevel};
-//! set_color_level(ColorLevel::TrueColor);
+//! ### Overriding
+//!
+//! [`set_color_level`] overrides both streams for the whole process, and
+//! `None` returns to detection. [`with_color_level`] overrides them on the
+//! current thread for the duration of a closure, which is what a test wants.
+//! The lookup order is scoped override, then process-wide override, then
+//! detection.
+//!
+//! ```rust
+//! use spraypaint::{set_color_level, with_color_level, ColorLevel, Colorize};
+//!
+//! // For the whole process, e.g. from a `--color=always` flag:
+//! set_color_level(Some(ColorLevel::TrueColor));
+//! set_color_level(None); // back to detection
+//!
+//! // For one closure on this thread:
+//! let plain = with_color_level(ColorLevel::Off, || "x".red().to_string());
+//! assert_eq!(plain, "x");
 //! ```
 //!
 //! ### Which stream a render uses
@@ -91,7 +105,7 @@ pub(crate) mod style;
 pub(crate) mod utils;
 
 pub use color::{AnsiColor, Color, ParseColorError};
-pub use detect::{ColorLevel, Stream, color_level, set_color_level};
+pub use detect::{ColorLevel, Stream, color_level, set_color_level, with_color_level};
 pub use ext::Colorize;
 pub use gradient::Gradient;
 pub use style::Style;

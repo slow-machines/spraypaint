@@ -2,21 +2,21 @@
 
 use super::*;
 use crate::detect::stream::stderr_scope;
-use crate::detect::{ColorLevel, fake_detection};
+use crate::detect::{ColorLevel, fake_detection, with_color_level};
 
 const HELLO: Styled<&str> = Style::new().red().bold().apply("hello");
 const COLOURED: &str = "\x1b[1;31mhello\x1b[0m";
 
 #[test]
 fn display_opens_and_resets_the_style() {
-    let _fake = fake_detection(ColorLevel::TrueColor, ColorLevel::Off);
-    assert_eq!(HELLO.to_string(), COLOURED);
+    let rendered = with_color_level(ColorLevel::TrueColor, || HELLO.to_string());
+    assert_eq!(rendered, COLOURED);
 }
 
 #[test]
 fn off_emits_no_escapes() {
-    let _fake = fake_detection(ColorLevel::Off, ColorLevel::TrueColor);
-    assert_eq!(HELLO.to_string(), "hello");
+    let rendered = with_color_level(ColorLevel::Off, || HELLO.to_string());
+    assert_eq!(rendered, "hello");
 }
 
 #[test]

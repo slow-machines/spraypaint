@@ -1,7 +1,11 @@
 //! Colour level detection, per stream.
 //!
-//! Each stream's level is detected on first use and cached;
-//! [`set_color_level`] overrides both. The module is split by concern:
+//! Each stream's level is detected on first use and cached. A caller can
+//! override both streams, for the process with [`set_color_level`] or for
+//! one closure on one thread with [`with_color_level`]. The lookup order is
+//! scoped override, then process-wide override, then detection.
+//!
+//! The module is split by concern:
 //!
 //! - `precedence`: the six-step table, a pure function of an environment
 //!   lookup and a terminal flag.
@@ -56,9 +60,14 @@ pub enum Stream {
 
 /// The colour level `stream` resolves to.
 ///
-/// A level set with [`set_color_level`] wins. Otherwise the level is
-/// detected, once per stream, and cached: the environment and the stream are
-/// read on the first call and never again.
+/// The lookup order is:
+///
+/// 1. the level of a [`with_color_level`] closure running on this thread;
+/// 2. the level set for the process with [`set_color_level`];
+/// 3. the detected level.
+///
+/// Detection happens once per stream and is cached: the environment and the
+/// stream are read on the first call that gets that far, and never again.
 ///
 /// Detection follows this precedence. An empty variable counts as unset.
 ///
@@ -86,13 +95,55 @@ pub enum Stream {
 /// ```
 #[must_use]
 pub fn color_level(stream: Stream) -> ColorLevel {
-    overrides::process_wide().unwrap_or_else(|| cache::detected(stream))
+    let overridden = overrides::scoped().or_else(overrides::process_wide);
+    overridden.unwrap_or_else(|| cache::detected(stream))
 }
 
-/// Force a colour level for both streams, for the whole process, bypassing
-/// detection.
-pub fn set_color_level(level: ColorLevel) {
-    overrides::set_process_wide(Some(level));
+/// Override the colour level of both streams for the whole process, or
+/// return to detection with `None`.
+///
+/// `Some(level)` makes every thread render at `level`, whatever the
+/// environment says. `None` removes the override: each stream goes back to
+/// its detected level, which is still cached.
+///
+/// A [`with_color_level`] closure takes precedence over this on its thread.
+///
+/// ```
+/// use spraypaint::{ColorLevel, Colorize, set_color_level};
+///
+/// // A `--color=never` flag:
+/// set_color_level(Some(ColorLevel::Off));
+/// assert_eq!("plain".red().bold().to_string(), "plain");
+///
+/// // Back to what the terminal supports:
+/// set_color_level(None);
+/// ```
+pub fn set_color_level(level: Option<ColorLevel>) {
+    overrides::set_process_wide(level);
+}
+
+/// Run `f` with the colour level of both streams overridden to `level` on
+/// the current thread, and return what `f` returns.
+///
+/// The override lasts for the closure only. Whatever was in force before
+/// (an outer `with_color_level`, the process-wide override or detection) is
+/// back when it returns, and also when it panics. Other threads are not
+/// affected, including threads `f` spawns.
+///
+/// This is the way to pin the level in a test: tests run in parallel, and a
+/// scoped override cannot leak from one into another.
+///
+/// ```
+/// use spraypaint::{ColorLevel, Colorize, with_color_level};
+///
+/// let plain = with_color_level(ColorLevel::Off, || "x".red().to_string());
+/// assert_eq!(plain, "x");
+///
+/// let coloured = with_color_level(ColorLevel::Ansi16, || "x".red().to_string());
+/// assert_eq!(coloured, "\x1b[31mx\x1b[0m");
+/// ```
+pub fn with_color_level<R>(level: ColorLevel, f: impl FnOnce() -> R) -> R {
+    overrides::with_scoped(level, f)
 }
 
 /// The level the render in progress on this thread uses: stdout's, unless a
