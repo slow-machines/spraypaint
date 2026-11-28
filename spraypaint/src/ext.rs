@@ -58,9 +58,10 @@ pub trait Colorize: fmt::Display + Sized {
         self.style(Style::new().rgb(r, g, b))
     }
 
-    /// Foreground from hex string (`#RRGGBB` or `#RGB`).
-    fn hex(self, hex: &str) -> Styled<Self> {
-        self.style(Style::new().hex(hex))
+    /// Foreground from a `0xRRGGBB` value, as in `.hex(0x6c5ce7)`. Only the
+    /// low 24 bits are used; see [`Color::hex`].
+    fn hex(self, rgb: u32) -> Styled<Self> {
+        self.style(Style::new().hex(rgb))
     }
 
     /// Xterm 256-color foreground (0–255).
@@ -73,9 +74,10 @@ pub trait Colorize: fmt::Display + Sized {
         self.style(Style::new().on_rgb(r, g, b))
     }
 
-    /// Background from hex string (`#RRGGBB` or `#RGB`).
-    fn on_hex(self, hex: &str) -> Styled<Self> {
-        self.style(Style::new().on_hex(hex))
+    /// Background from a `0xRRGGBB` value, as in `.on_hex(0x6c5ce7)`. Only the
+    /// low 24 bits are used; see [`Color::hex`].
+    fn on_hex(self, rgb: u32) -> Styled<Self> {
+        self.style(Style::new().on_hex(rgb))
     }
 
     // Gradient

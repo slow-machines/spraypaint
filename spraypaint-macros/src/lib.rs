@@ -6,6 +6,7 @@ mod codegen;
 mod expand;
 #[cfg(test)]
 mod expansion_guard;
+mod hex;
 mod input;
 mod template;
 mod tokens;

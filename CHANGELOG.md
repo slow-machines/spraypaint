@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `Gradient::new(text, a, b)` | `Gradient::new(text, [a, b])` |
 | `Gradient::multi_stop(text, stops)` | `Gradient::new(text, stops)` |
 | `gradient.with_style(style)` | `gradient.style(style)` |
+| `Color::from_hex("#6c5ce7")` returns `Option<Color>` | `"#6c5ce7".parse::<Color>()` for text, which returns `Result<Color, ParseColorError>`, or `Color::hex(0x6c5ce7)` for a literal, which cannot fail. |
+| `.hex("#6c5ce7")`, `.on_hex("#6c5ce7")` on `Colorize`, `Styled` and `Style` | `.hex(0x6c5ce7)`, `.on_hex(0x6c5ce7)`. For a colour held as text, parse it first: `.style(Style::new().fg(text.parse()?))`. |
 | `Attrs` (`spraypaint::Attrs`, `spraypaint::style::Attrs`) | Removed with no replacement type. Set attributes with the `Style` builders (`Style::new().bold().underline()`), combine styles with `Style::merge`, and compare whole styles with `==`. |
 
 ### Added
@@ -41,12 +43,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the source.
 
 - `Style` values can be constants: `const ERROR: Style = Style::new().red().bold();`.
-  `Style::fg`, `bg`, `rgb`, `on_rgb`, `merge`, `apply` and all 41 named
-  colour, background and attribute builders are now `const fn` (ADR 0008).
-  `Style::hex` and `on_hex` are not: they parse text at run time.
+  `Style::fg`, `bg`, `rgb`, `on_rgb`, `hex`, `on_hex`, `merge`, `apply` and
+  all 41 named colour, background and attribute builders are now `const fn`
+  (ADR 0008).
+- `impl FromStr for Color`: `"#6c5ce7".parse::<Color>()` reads a hex colour
+  from text. It accepts `#rgb` and `#rrggbb`, with or without the `#`, and
+  never panics. 0.1's `Color::from_hex` sliced by byte index and panicked on
+  some non-ASCII input
+  ([#22](https://github.com/slow-machines/spraypaint/issues/22)).
+- `ParseColorError`, the error that parse returns: an opaque type implementing
+  `Display` and `std::error::Error`. It is the crate's only error type.
+- `Color::hex(u32)`, a `const fn` that builds a colour from a `0xRRGGBB`
+  value. Only the low 24 bits are used.
 
 ### Changed
 
+- **Breaking:** `.hex()` and `.on_hex()` on `Colorize`, `Styled` and `Style`
+  take a `u32` (`.hex(0x6c5ce7)`) instead of a string, so they cannot fail. A
+  string that was not a hex colour used to be ignored in release builds and
+  to panic in debug builds. See the migration table.
+- `hex(...)` tokens in `paint!` and `styled!` templates are checked at compile
+  time: `{hex(#zzz) text}` is now a compile error instead of unstyled text.
+  Valid templates render as before.
 - **Breaking:** `Attrs` is no longer public. It was a `bitflags` type, so a
   major release of `bitflags` would have been a breaking change here; no
   dependency's types appear in the public API now (ADR 0008). No public
@@ -108,6 +126,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking:** `Color::from_hex`. Parse text with `"#6c5ce7".parse::<Color>()`
+  or write a literal with `Color::hex(0x6c5ce7)`. See the migration table.
 - The `bitflags` and `arrayvec` dependencies. `spraypaint` now depends only on
   `spraypaint-macros` (ADR 0010); each had backed a few lines.
 

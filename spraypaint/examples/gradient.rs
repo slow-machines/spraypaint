@@ -21,8 +21,8 @@ fn two_stops() {
         .gradient([Color::MAGENTA, Color::YELLOW])
         .paint();
 
-    let hex_from = Color::from_hex("#6c5ce7").unwrap();
-    let hex_to = Color::from_hex("#fd79a8").unwrap();
+    let hex_from = Color::hex(0x6c5ce7);
+    let hex_to = Color::hex(0xfd79a8);
     "Purple to Pink gradient"
         .gradient([hex_from, hex_to])
         .paint();

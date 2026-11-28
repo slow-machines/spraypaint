@@ -2,6 +2,8 @@
 
 use proc_macro2::Span;
 
+use crate::hex::{hex_token_value, invalid_hex_message};
+
 /// Every style token a template accepts.
 ///
 /// Must match the style token table in `spraypaint` (`src/table.rs`), where
@@ -63,24 +65,26 @@ fn is_known_style(token: &str) -> bool {
 }
 
 pub(crate) fn parse_style_spec(spec: &str, span: Span) -> syn::Result<Vec<String>> {
-    let mut result = Vec::new();
-    for token in spec.split('.') {
-        let token = token.trim();
-        if token.is_empty() {
-            continue;
-        }
-        if is_known_style(token) || token.starts_with("rgb(") || token.starts_with("hex(") {
-            result.push(token.to_string());
-        } else {
-            return Err(syn::Error::new(
-                span,
-                format!(
-                    "unknown style `{token}` in paint! template\n\
-                     hint: valid colors are red, green, blue, yellow, magenta, cyan, white, black\n\
-                     hint: valid attributes are bold, dim, italic, underline, strikethrough, reverse"
-                ),
-            ));
-        }
+    let tokens = spec.split('.').map(str::trim).filter(|t| !t.is_empty());
+    tokens.map(|token| checked_token(token, span)).collect()
+}
+
+/// `token` as written, or an error when it is not a style token. A hex
+/// colour's digits are checked here, so a bad one fails at compile time.
+fn checked_token(token: &str, span: Span) -> syn::Result<String> {
+    if hex_token_value(token) == Some(None) {
+        return Err(syn::Error::new(span, invalid_hex_message(token)));
     }
-    Ok(result)
+    if is_known_style(token) || token.starts_with("rgb(") || token.starts_with("hex(") {
+        return Ok(token.to_string());
+    }
+    Err(syn::Error::new(span, unknown_style_message(token)))
+}
+
+fn unknown_style_message(token: &str) -> String {
+    format!(
+        "unknown style `{token}` in paint! template\n\
+         hint: valid colors are red, green, blue, yellow, magenta, cyan, white, black\n\
+         hint: valid attributes are bold, dim, italic, underline, strikethrough, reverse"
+    )
 }

@@ -41,7 +41,7 @@ fn main() {
     println!();
 
     "custom rgb".rgb(255, 87, 51).paint();
-    "hex color".hex("#6c5ce7").paint();
+    "hex color".hex(0x6c5ce7).paint();
     "rgb background".black().on_rgb(253, 203, 110).paint();
 
     println!();

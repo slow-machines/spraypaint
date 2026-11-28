@@ -49,7 +49,7 @@ pub(crate) mod gradient;
 pub(crate) mod style;
 pub(crate) mod utils;
 
-pub use color::{AnsiColor, Color};
+pub use color::{AnsiColor, Color, ParseColorError};
 pub use detect::{ColorLevel, color_level, set_color_level};
 pub use ext::Colorize;
 pub use gradient::Gradient;

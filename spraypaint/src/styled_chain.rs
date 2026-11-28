@@ -51,14 +51,14 @@ impl<T: fmt::Display> Styled<T> {
         self.style = self.style.on_rgb(r, g, b);
         self
     }
-    /// Hex foreground.
-    pub fn hex(mut self, h: &str) -> Self {
-        self.style = self.style.hex(h);
+    /// Foreground from a `0xRRGGBB` value; see [`Color::hex`](crate::Color::hex).
+    pub fn hex(mut self, rgb: u32) -> Self {
+        self.style = self.style.hex(rgb);
         self
     }
-    /// Hex background.
-    pub fn on_hex(mut self, h: &str) -> Self {
-        self.style = self.style.on_hex(h);
+    /// Background from a `0xRRGGBB` value; see [`Color::hex`](crate::Color::hex).
+    pub fn on_hex(mut self, rgb: u32) -> Self {
+        self.style = self.style.on_hex(rgb);
         self
     }
 }

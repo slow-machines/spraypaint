@@ -35,6 +35,6 @@ fn main() {
 
 fn render_samples() {
     "Truecolor RGB (255, 87, 51)".rgb(255, 87, 51).paint();
-    "Hex color #6c5ce7".hex("#6c5ce7").paint();
+    "Hex color #6c5ce7".hex(0x6c5ce7).paint();
     "Basic red".red().bold().paint();
 }
