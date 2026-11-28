@@ -10,6 +10,22 @@ Terminal string styling for Rust.
 cargo add spraypaint
 ```
 
+### Cargo features
+
+| Feature | Default | What it does |
+|---|---|---|
+| `macros` | on | The `paint!` and `styled!` template macros. |
+
+If you only want the method API (`Colorize`, `Style`, gradients), turn the
+feature off and skip compiling the proc-macro stack (`syn` and friends):
+
+```
+cargo add spraypaint --no-default-features
+```
+
+The macros expand to `::spraypaint::…` paths, so they do not work if you rename
+the dependency in `Cargo.toml`.
+
 ## Quick Start
 
 ```rust
@@ -94,7 +110,7 @@ use spraypaint::Colorize;
 "red text".red().paint();
 "blue text".blue().paint();
 "custom".rgb(255, 87, 51).paint();
-"hex".hex("#6c5ce7").paint();
+"hex".hex(0x6c5ce7).paint();
 "xterm index".xterm(202).paint();
 
 // Backgrounds
@@ -153,24 +169,29 @@ loud_error.apply("LOUD ERROR").paint();
 ```rust
 use spraypaint::{Color, Colorize};
 
-// Two-stop gradient
-"Red to Cyan".gradient(Color::RED, Color::CYAN).paint();
+// Two stops
+"Red to Cyan".gradient([Color::RED, Color::CYAN]).paint();
 
-// Multi-stop (full rainbow)
-let stops = vec![
+// Any number of stops (full rainbow)
+let stops = [
     Color::rgb(255, 0, 0),
     Color::rgb(255, 165, 0),
     Color::rgb(255, 255, 0),
     Color::rgb(0, 255, 0),
     Color::rgb(0, 0, 255),
 ];
-"The quick brown fox".gradient_multi(stops).paint();
+"The quick brown fox".gradient(stops).paint();
 
 // Hex stops
-let from = Color::from_hex("#6c5ce7").unwrap();
-let to   = Color::from_hex("#fd79a8").unwrap();
-"Purple to Pink".gradient(from, to).paint();
+"Purple to Pink".gradient([Color::hex(0x6c5ce7), Color::hex(0xfd79a8)]).paint();
+
+// Attributes and backgrounds chain as on any styled value
+"Bold on black".gradient([Color::CYAN, Color::MAGENTA]).bold().on_black().paint();
 ```
+
+`gradient` takes any iterator of `Color`. It never panics: with no stops the
+text is plain, and with one stop it is a solid colour. The colour advances per
+`char`, and each one is downgraded to the terminal's colour level.
 
 ---
 
@@ -190,7 +211,7 @@ spraypaint auto-detects terminal color support on first use.
 Override programmatically:
 
 ```rust
-use spraypaint::detect::{set_color_level, ColorLevel};
+use spraypaint::{set_color_level, ColorLevel};
 
 set_color_level(ColorLevel::TrueColor);
 // or
@@ -210,9 +231,24 @@ use spraypaint::Color;
 Color::RED          // named constant (ANSI)
 Color::rgb(r, g, b) // 24-bit truecolor
 Color::xterm(202)   // xterm 256-color index
-Color::from_hex("#ff5733")  // parse CSS hex
-Color::from_hex("#f00")     // 3-digit shorthand
+Color::hex(0xff5733) // hex literal, usable in a `const`
 ```
+
+A hex colour that arrives as text, from a config file say, is parsed. Parsing
+accepts `#rgb` and `#rrggbb`, with or without the `#`, and returns a
+`ParseColorError` for anything else:
+
+```rust
+use spraypaint::{Color, ParseColorError};
+
+let brand: Color = "#ff5733".parse()?;
+let short: Color = "f00".parse()?; // 3-digit shorthand
+let bad: Result<Color, ParseColorError> = "#xyz".parse();
+assert!(bad.is_err());
+```
+
+No colour input panics, and none is silently ignored. `Color::hex`, `.hex()`
+and `.on_hex()` take a `u32` and use its low 24 bits, so they cannot fail.
 
 ---
 

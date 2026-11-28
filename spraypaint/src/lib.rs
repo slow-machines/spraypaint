@@ -5,6 +5,8 @@
 //! ## Quick Start
 //!
 //! ```rust,no_run
+//! # #[cfg(feature = "macros")]
+//! # {
 //! use spraypaint::{paint, Colorize};
 //!
 //! // Primary API: paint! prints directly (like println!)
@@ -19,7 +21,23 @@
 //! // Compose styled values for format strings / loggers
 //! let msg = "critical".red().bold();
 //! eprintln!("status: {msg}");
+//! # }
 //! ```
+//!
+//! ## Cargo Features
+//!
+//! - `macros` (on by default): the `paint!` and `styled!` template macros.
+//!   Turning it off removes both macros, and with them the proc-macro crate
+//!   and its `syn` compile cost. The method API ([`Colorize`], [`Style`],
+//!   [`Gradient`]) is unaffected:
+//!
+//!   ```toml
+//!   spraypaint = { version = "0.1", default-features = false }
+//!   ```
+//!
+//! The macros expand to `::spraypaint::…` paths, so they stop working if the
+//! dependency is renamed in `Cargo.toml` (`package = "spraypaint"` under
+//! another name).
 //!
 //! ## Color Levels
 //!
@@ -30,39 +48,76 @@
 //!
 //! Override programmatically:
 //! ```rust,no_run
-//! use spraypaint::detect::{set_color_level, ColorLevel};
+//! use spraypaint::{set_color_level, ColorLevel};
 //! set_color_level(ColorLevel::TrueColor);
 //! ```
 #![warn(missing_docs)]
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 #![allow(clippy::module_name_repetitions)]
 
 pub(crate) mod ansi;
 pub(crate) mod styled;
+pub(crate) mod styled_chain;
+pub(crate) mod table;
 
-pub mod color;
-pub mod detect;
-pub mod ext;
-pub mod gradient;
-pub mod style;
-pub mod utils;
+pub(crate) mod color;
+pub(crate) mod detect;
+pub(crate) mod ext;
+pub(crate) mod gradient;
+pub(crate) mod style;
+pub(crate) mod utils;
 
-pub use color::Color;
-pub use detect::{color_level, set_color_level, ColorLevel};
+pub use color::{AnsiColor, Color, ParseColorError};
+pub use detect::{ColorLevel, color_level, set_color_level};
 pub use ext::Colorize;
 pub use gradient::Gradient;
-pub use style::{Attrs, Style};
+pub use style::Style;
 pub use styled::Styled;
 pub use utils::strip_ansi;
 
-pub use spraypaint_macros::paint;
-pub use spraypaint_macros::styled;
+#[cfg(feature = "macros")]
+pub use spraypaint_macros::{paint, styled};
+
+/// Plumbing for the macro crate and the test suite. Not part of the public
+/// API: it carries no semver promise.
+///
+/// `paint!` and `styled!` expand to paths under this module only, so the
+/// public surface can change without breaking generated code (ADR 0008).
+///
+/// The crate's other modules are private. Each of these must fail to compile:
+///
+/// ```compile_fail,E0603
+/// use spraypaint::color::Color;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::detect::set_color_level;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::ext::Colorize;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::gradient::Gradient;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::style::Style;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::utils::strip_ansi;
+/// ```
+#[doc(hidden)]
+pub mod __private {
+    #[cfg(feature = "macros")]
+    pub use crate::ext::Colorize;
+    pub use crate::table::STYLE_TOKENS;
+}
 
 /// Common imports: `use spraypaint::prelude::*`.
+///
+/// `paint!` and `styled!` are included when the `macros` feature is on.
 pub mod prelude {
     pub use crate::color::Color;
     pub use crate::ext::Colorize;
-    pub use crate::paint;
     pub use crate::style::Style;
-    pub use crate::styled;
+    #[cfg(feature = "macros")]
+    pub use crate::{paint, styled};
 }

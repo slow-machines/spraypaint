@@ -8,14 +8,15 @@ use crate::style::Style;
 
 /// A `Display` value paired with a [`Style`]. ANSI codes are emitted lazily
 /// in the [`fmt::Display`] impl — no allocation until formatted.
-#[derive(Debug, Clone, Copy)]
+#[must_use = "Styled does nothing until it is displayed or painted"]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Styled<T> {
     pub(crate) inner: T,
     pub(crate) style: Style,
 }
 
 impl<T: fmt::Display> Styled<T> {
-    pub(crate) fn new(inner: T, style: Style) -> Self {
+    pub(crate) const fn new(inner: T, style: Style) -> Self {
         Self { inner, style }
     }
 
@@ -45,8 +46,16 @@ impl<T: fmt::Display> fmt::Display for Styled<T> {
 }
 
 impl<T: fmt::Display> Styled<T> {
-    /// Layer an additional [`Style`] on top of the current one.
-    pub fn and(mut self, extra: Style) -> Self {
+    /// Layer an additional [`Style`] on top of the current one: its colours
+    /// override, its attributes are added.
+    ///
+    /// ```
+    /// use spraypaint::{Colorize, Style};
+    ///
+    /// const EMPHASIS: Style = Style::new().bold().underline();
+    /// assert_eq!("x".red().style(EMPHASIS), EMPHASIS.red().apply("x"));
+    /// ```
+    pub fn style(mut self, extra: Style) -> Self {
         self.style = self.style.merge(extra);
         self
     }
@@ -57,7 +66,7 @@ mod tests {
     use std::sync::{Mutex, MutexGuard};
 
     use super::*;
-    use crate::detect::{set_color_level, ColorLevel};
+    use crate::detect::{ColorLevel, set_color_level};
 
     // The colour level is process-wide; the lock stops these tests racing.
     static LEVEL_LOCK: Mutex<()> = Mutex::new(());

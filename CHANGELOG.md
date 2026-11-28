@@ -7,8 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Migrating from 0.1
+
+| 0.1 | 0.2 |
+|---|---|
+| `strip_ansi(s)` returns `String` | Returns `Cow<'_, str>`. Call `.into_owned()` where a `String` is needed. |
+| `spraypaint::color::Color` | `spraypaint::Color` |
+| `spraypaint::color::AnsiColor` | `spraypaint::AnsiColor` |
+| `spraypaint::detect::ColorLevel` | `spraypaint::ColorLevel` |
+| `spraypaint::detect::color_level` | `spraypaint::color_level` |
+| `spraypaint::detect::set_color_level` | `spraypaint::set_color_level` |
+| `spraypaint::ext::Colorize` | `spraypaint::Colorize` |
+| `spraypaint::gradient::Gradient` | `spraypaint::Gradient` |
+| `spraypaint::style::Style` | `spraypaint::Style` |
+| `spraypaint::utils::strip_ansi` | `spraypaint::strip_ansi` |
+| `"text".gradient(a, b)` | `"text".gradient([a, b])` |
+| `"text".gradient_multi(vec![a, b, c])`, `gradient_multi(stops.to_vec())` | `"text".gradient([a, b, c])`, `"text".gradient(stops)`. Any `IntoIterator<Item = Color>` works, and fewer than two stops no longer panics. |
+| `Gradient::new(text, a, b)` | `Gradient::new(text, [a, b])` |
+| `Gradient::multi_stop(text, stops)` | `Gradient::new(text, stops)` |
+| `gradient.with_style(style)` | `gradient.style(style)` |
+| `Color::from_hex("#6c5ce7")` returns `Option<Color>` | `"#6c5ce7".parse::<Color>()` for text, which returns `Result<Color, ParseColorError>`, or `Color::hex(0x6c5ce7)` for a literal, which cannot fail. |
+| `.hex("#6c5ce7")`, `.on_hex("#6c5ce7")` on `Colorize`, `Styled` and `Style` | `.hex(0x6c5ce7)`, `.on_hex(0x6c5ce7)`. For a colour held as text, parse it first: `.style(Style::new().fg(text.parse()?))`. |
+| `Attrs` (`spraypaint::Attrs`, `spraypaint::style::Attrs`) | Removed with no replacement type. Set attributes with the `Style` builders (`Style::new().bold().underline()`), combine styles with `Style::merge`, and compare whole styles with `==`. |
+| `styled.and(style)` | `styled.style(style)` |
+| Exhaustive `match` on `Color` (`Ansi`, `Xterm`, `Rgb` and no other arm) | Add a wildcard arm (`_ => …`). `Color` is `#[non_exhaustive]`. |
+
 ### Added
 
+- A `macros` Cargo feature, on by default, that gates the `paint!` and
+  `styled!` re-exports and makes the `spraypaint-macros` dependency optional.
+  A caller who only wants the method API can set `default-features = false`
+  and skip compiling `syn`, `quote` and `proc-macro2`. CI tests and lints that
+  configuration. Nothing changes for callers on default features.
 - `GLOSSARY.md` defining the project's vocabulary (template, span, interpolation,
   run, stream, style token, colour level, downgrade), so the 1.0 work uses one
   set of terms.
@@ -18,14 +48,119 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - This changelog.
 - `repository` field in both crate manifests, so crates.io and docs.rs link back
   to the source.
+- `Style` values can be constants: `const ERROR: Style = Style::new().red().bold();`.
+  `Style::fg`, `bg`, `rgb`, `on_rgb`, `hex`, `on_hex`, `merge`, `apply` and
+  all 41 named colour, background and attribute builders are now `const fn`
+  (ADR 0008).
+- `impl FromStr for Color`: `"#6c5ce7".parse::<Color>()` reads a hex colour
+  from text. It accepts `#rgb` and `#rrggbb`, with or without the `#`, and
+  never panics. 0.1's `Color::from_hex` sliced by byte index and panicked on
+  some non-ASCII input
+  ([#22](https://github.com/slow-machines/spraypaint/issues/22)).
+- `ParseColorError`, the error that parse returns: an opaque type implementing
+  `Display` and `std::error::Error`. It is the crate's only error type.
+- `Color::hex(u32)`, a `const fn` that builds a colour from a `0xRRGGBB`
+  value. Only the low 24 bits are used.
+- Standard traits on the public types, as decided in
+  [issue #7](https://github.com/slow-machines/spraypaint/issues/7): `Style`
+  derives `Hash` (joining `Debug, Clone, Copy, PartialEq, Eq, Default`), so a
+  style can be a map key; `Styled<T>` implements `PartialEq` and `Eq` where
+  `T` does; `Color` and `AnsiColor` implement `Hash`.
+- `Color` converts from `AnsiColor` and from an `(r, g, b)` tuple:
+  `Color::from(AnsiColor::Red)`, `Color::from((255, 87, 51))`.
 
 ### Changed
 
+- **Breaking:** `Styled::and(Style)` is renamed `Styled::style(Style)`,
+  matching `Colorize::style` and `Gradient::style`. Calling `.style(..)` on a
+  `Styled` now layers the style onto the same value; in 0.1 that call resolved
+  to `Colorize::style` and wrapped it in a second `Styled`. See the migration
+  table.
+- **Breaking:** `Color` is `#[non_exhaustive]`, so a colour kind can be added
+  after 1.0 without a major release (ADR 0008). A `match` on `Color` outside
+  this crate needs a wildcard arm. `AnsiColor` is not: the sixteen are fixed.
+- `Styled` and `Gradient` are `#[must_use]`, as `Style` already was, so a
+  styled value that is built and then dropped without being displayed or
+  painted is a compiler warning. The type-level attribute covers every method
+  that returns one of them, including all of `Colorize`.
+- **Breaking:** `.hex()` and `.on_hex()` on `Colorize`, `Styled` and `Style`
+  take a `u32` (`.hex(0x6c5ce7)`) instead of a string, so they cannot fail. A
+  string that was not a hex colour used to be ignored in release builds and
+  to panic in debug builds. See the migration table.
+- `hex(...)` tokens in `paint!` and `styled!` templates are checked at compile
+  time: `{hex(#zzz) text}` is now a compile error instead of unstyled text.
+  Valid templates render as before.
+- **Breaking:** `Attrs` is no longer public. It was a `bitflags` type, so a
+  major release of `bitflags` would have been a breaking change here; no
+  dependency's types appear in the public API now (ADR 0008). No public
+  function took or returned it. See the migration table.
+- `#![deny(unsafe_code)]` is now `#![forbid(unsafe_code)]`, so no module can
+  opt back in to `unsafe` (ADR 0010).
+- The `Debug` output of `Style` shows its attributes as a number instead of
+  flag names, a consequence of dropping `bitflags`.
+- The escape-sequence writer is split into a writer and a `downgrade` module
+  to keep source files within 200 lines. Rendered output is byte-for-byte
+  unchanged; new tests pin the bytes at every colour level.
+- `spraypaint` depends on `spraypaint-macros` with an exact version requirement
+  (`=0.1.2`), so the two crates can never be mixed at different versions.
+  `spraypaint-macros` is now documented as an implementation detail with no
+  semver promise for direct use, along with the known limitation that the
+  macros expand to `::spraypaint::…` paths and break if the dependency is
+  renamed (ADR 0010).
+- The named colour, `bright_` colour, `on_` background and attribute methods on
+  `Colorize`, `Styled` and `Style` are generated from one internal table of
+  style tokens instead of being written by hand three times, so the three types
+  cannot drift apart (ADR 0008). No public API change. A new test fails when the
+  style tokens a template accepts and the table disagree; the macro crate keeps
+  its tokens in one list and exposes it to that test through a hidden macro.
+- `spraypaint-macros` is split into `template`, `tokens` and `codegen` modules,
+  and the `Styled` chaining methods move to their own module, to keep source
+  files within 200 lines. Code moved unchanged; no behaviour change.
 - **Breaking:** the minimum supported Rust version is now 1.85 (was 1.70). The
   declared 1.70 no longer built: `proc-macro2`, `quote` and `syn` require 1.71.
-  1.85 is the version chosen in ADR 0010; the edition stays 2021 for now.
+  1.85 is the version chosen in ADR 0010.
+- **Breaking:** `strip_ansi` returns `Cow<'_, str>` instead of `String`, so text
+  without escape sequences is borrowed rather than copied. It now also strips
+  OSC sequences (`ESC ]` terminated by BEL or by `ESC \`) as well as CSI, so a
+  later hyperlink feature does not change its contract. An unterminated CSI or
+  OSC sequence is stripped to the end of the input.
+- **Breaking:** the modules `color`, `detect`, `ext`, `gradient`, `style` and
+  `utils` are private. Every public item is imported from the crate root (or
+  `prelude`), so the crate's internal layout can change after 1.0 without
+  breaking callers (ADR 0008). `AnsiColor`, which was only reachable as
+  `spraypaint::color::AnsiColor`, is now re-exported from the root. The
+  migration table lists every path that stops working.
+- `paint!` and `styled!` expand only to paths under the hidden
+  `spraypaint::__private` module, which carries no semver promise, instead of
+  to `spraypaint::Colorize`. A unit test in `spraypaint-macros` fails if an
+  expansion names any other `spraypaint` path. To make expansions testable the
+  macro crate gains `expand` and `input` modules; no behaviour change.
+- **Breaking:** a gradient is created one way. `Colorize::gradient` and
+  `Gradient::new` take the stops as any `IntoIterator<Item = Color>`, so
+  `"text".gradient([Color::RED, Color::CYAN])` replaces `gradient(from, to)`.
+  `Colorize::gradient_multi` and `Gradient::multi_stop` are removed, and
+  `Gradient::style` replaces `Gradient::with_style`, matching `Styled` and
+  `Colorize`. A gradient no longer panics: no stops render plain text and one
+  stop renders a solid colour. Output for two or more stops is unchanged.
+- `Gradient` takes its attribute and background methods from the shared table
+  of style tokens, which adds `hidden` and the `on_` backgrounds (`on_blue`,
+  `on_bright_red`, …). It has no foreground methods, since the gradient is the
+  foreground. `Gradient` now derives `Debug`, `Clone` and `PartialEq`, and
+  `Gradient::paint_inline` flushes stdout, as `Styled::paint_inline` does.
+- Both crates use edition 2024 and the workspace uses `resolver = "3"`, so
+  dependency resolution respects the declared MSRV. No public API change.
+- CI: a dedicated job checks the library targets on Rust 1.85 on every push,
+  replacing the 1.85 entries in the test matrix. A dependency release or a new
+  language feature can no longer break the MSRV unnoticed.
 - CI: nightly test jobs no longer fail the workflow, so a nightly compiler
   regression cannot block `main`.
+
+### Removed
+
+- **Breaking:** `Color::from_hex`. Parse text with `"#6c5ce7".parse::<Color>()`
+  or write a literal with `Color::hex(0x6c5ce7)`. See the migration table.
+- The `bitflags` and `arrayvec` dependencies. `spraypaint` now depends only on
+  `spraypaint-macros` (ADR 0010); each had backed a few lines.
 
 ### Fixed
 

@@ -29,6 +29,8 @@ jobs:
         with:
           components: clippy
       - run: cargo clippy --all -- -D warnings
+      - name: Clippy without the macros feature
+        run: cargo clippy -p spraypaint --no-default-features --all-targets -- -D warnings
 
   test:
     name: Test (${{ matrix.os }} / Rust ${{ matrix.rust }})
@@ -39,13 +41,26 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        rust: [stable, nightly, "1.85"]
+        rust: [stable, nightly]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.rust }}
       - run: cargo test --all
+      - name: Test without the macros feature
+        run: cargo test -p spraypaint --no-default-features
+
+  msrv:
+    name: MSRV (Rust 1.85)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.85"
+      # Library targets only: dev-dependencies may need a newer compiler.
+      - run: cargo check --workspace --lib
 
   docs:
     name: Docs

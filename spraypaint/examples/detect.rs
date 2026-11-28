@@ -2,7 +2,7 @@
 //!
 //! Try: NO_COLOR=1, FORCE_COLOR=3, COLORTERM=truecolor
 
-use spraypaint::{color_level, set_color_level, ColorLevel, Colorize};
+use spraypaint::{ColorLevel, Colorize, color_level, set_color_level};
 
 fn main() {
     let level = color_level();
@@ -35,6 +35,6 @@ fn main() {
 
 fn render_samples() {
     "Truecolor RGB (255, 87, 51)".rgb(255, 87, 51).paint();
-    "Hex color #6c5ce7".hex("#6c5ce7").paint();
+    "Hex color #6c5ce7".hex(0x6c5ce7).paint();
     "Basic red".red().bold().paint();
 }
