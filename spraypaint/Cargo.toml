@@ -1,6 +1,6 @@
 [package]
 name = "spraypaint"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Terminal string styling for Rust"
@@ -19,7 +19,7 @@ macros = ["dep:spraypaint-macros"]
 
 [dependencies]
 # Exact requirement: the two crates share a version and release together.
-spraypaint-macros = { version = "=0.2.0", path = "../spraypaint-macros", optional = true }
+spraypaint-macros = { version = "=0.3.0", path = "../spraypaint-macros", optional = true }
 
 # Switches on escape processing in the classic Windows console (ADR 0009).
 # Other targets have no dependencies.
