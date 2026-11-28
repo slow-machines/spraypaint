@@ -27,6 +27,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The named colour, `bright_` colour, `on_` background and attribute methods on
+  `Colorize`, `Styled` and `Style` are generated from one internal table of
+  style tokens instead of being written by hand three times, so the three types
+  cannot drift apart (ADR 0008). No public API change. A new test fails when the
+  style tokens a template accepts and the table disagree; the macro crate keeps
+  its tokens in one list and exposes it to that test through a hidden macro.
+- `spraypaint-macros` is split into `template`, `tokens` and `codegen` modules,
+  and the `Styled` chaining methods move to their own module, to keep source
+  files within 200 lines. Code moved unchanged; no behaviour change.
 - **Breaking:** the minimum supported Rust version is now 1.85 (was 1.70). The
   declared 1.70 no longer built: `proc-macro2`, `quote` and `syn` require 1.71.
   1.85 is the version chosen in ADR 0010.
