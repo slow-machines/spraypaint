@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 | 0.1 | 0.2 |
 |---|---|
+| `strip_ansi(s)` returns `String` | Returns `Cow<'_, str>`. Call `.into_owned()` where a `String` is needed. |
 
 ### Added
 
@@ -29,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** the minimum supported Rust version is now 1.85 (was 1.70). The
   declared 1.70 no longer built: `proc-macro2`, `quote` and `syn` require 1.71.
   1.85 is the version chosen in ADR 0010.
+- **Breaking:** `strip_ansi` returns `Cow<'_, str>` instead of `String`, so text
+  without escape sequences is borrowed rather than copied. It now also strips
+  OSC sequences (`ESC ]` terminated by BEL or by `ESC \`) as well as CSI, so a
+  later hyperlink feature does not change its contract. An unterminated CSI or
+  OSC sequence is stripped to the end of the input.
 - Both crates use edition 2024 and the workspace uses `resolver = "3"`, so
   dependency resolution respects the declared MSRV. No public API change.
 - CI: a dedicated job checks the library targets on Rust 1.85 on every push,
