@@ -34,7 +34,7 @@ fn part_to_expr(part: &Part) -> proc_macro2::TokenStream {
             quote! {
                 {
                     use ::std::fmt::Write as _;
-                    use ::spraypaint::Colorize as _;
+                    use ::spraypaint::__private::Colorize as _;
                     let mut __inner = ::std::string::String::new();
                     #( ::std::write!(__inner, "{}", #inner_exprs)
                         .expect("fmt::Write to String is infallible"); )*

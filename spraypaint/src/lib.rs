@@ -30,7 +30,7 @@
 //!
 //! Override programmatically:
 //! ```rust,no_run
-//! use spraypaint::detect::{set_color_level, ColorLevel};
+//! use spraypaint::{set_color_level, ColorLevel};
 //! set_color_level(ColorLevel::TrueColor);
 //! ```
 #![warn(missing_docs)]
@@ -42,14 +42,14 @@ pub(crate) mod styled;
 pub(crate) mod styled_chain;
 pub(crate) mod table;
 
-pub mod color;
-pub mod detect;
-pub mod ext;
-pub mod gradient;
-pub mod style;
-pub mod utils;
+pub(crate) mod color;
+pub(crate) mod detect;
+pub(crate) mod ext;
+pub(crate) mod gradient;
+pub(crate) mod style;
+pub(crate) mod utils;
 
-pub use color::Color;
+pub use color::{AnsiColor, Color};
 pub use detect::{ColorLevel, color_level, set_color_level};
 pub use ext::Colorize;
 pub use gradient::Gradient;
@@ -62,8 +62,33 @@ pub use spraypaint_macros::styled;
 
 /// Plumbing for the macro crate and the test suite. Not part of the public
 /// API: it carries no semver promise.
+///
+/// `paint!` and `styled!` expand to paths under this module only, so the
+/// public surface can change without breaking generated code (ADR 0008).
+///
+/// The crate's other modules are private. Each of these must fail to compile:
+///
+/// ```compile_fail,E0603
+/// use spraypaint::color::Color;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::detect::set_color_level;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::ext::Colorize;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::gradient::Gradient;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::style::Style;
+/// ```
+/// ```compile_fail,E0603
+/// use spraypaint::utils::strip_ansi;
+/// ```
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::ext::Colorize;
     pub use crate::table::STYLE_TOKENS;
 }
 

@@ -190,7 +190,7 @@ spraypaint auto-detects terminal color support on first use.
 Override programmatically:
 
 ```rust
-use spraypaint::detect::{set_color_level, ColorLevel};
+use spraypaint::{set_color_level, ColorLevel};
 
 set_color_level(ColorLevel::TrueColor);
 // or
