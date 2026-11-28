@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   design and six recording the decisions of the
   [1.0 roadmap](https://github.com/slow-machines/spraypaint/issues/1).
 - This changelog.
+- `repository` field in both crate manifests, so crates.io and docs.rs link back
+  to the source.
 
 ### Fixed
 
