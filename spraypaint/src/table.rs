@@ -13,7 +13,7 @@
 ///
 /// - `colors` rows: foreground token, background token, [`Color`](crate::Color)
 ///   constant, doc phrase (completed with " foreground." or " background.").
-/// - `attrs` rows: token, `Attrs` flag, doc phrase (completed with ".").
+/// - `attrs` rows: token, attribute flag, doc phrase (completed with ".").
 macro_rules! style_table {
     ($callback:ident) => {
         $callback! {

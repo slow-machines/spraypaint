@@ -1,34 +1,10 @@
 //! [`Style`]: composable foreground, background, and text attributes.
 
-use bitflags::bitflags;
-
 use crate::color::Color;
 use crate::table::style_table;
 
-bitflags! {
-    /// SGR text attribute flags.
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-    pub struct Attrs: u16 {
-        /// SGR 1
-        const BOLD          = 0b0000_0000_0001;
-        /// SGR 2
-        const DIM           = 0b0000_0000_0010;
-        /// SGR 3
-        const ITALIC        = 0b0000_0000_0100;
-        /// SGR 4
-        const UNDERLINE     = 0b0000_0000_1000;
-        /// SGR 5
-        const BLINK         = 0b0000_0001_0000;
-        /// SGR 6
-        const BLINK_FAST    = 0b0000_0010_0000;
-        /// SGR 7
-        const REVERSE       = 0b0000_0100_0000;
-        /// SGR 8
-        const HIDDEN        = 0b0000_1000_0000;
-        /// SGR 9
-        const STRIKETHROUGH = 0b0001_0000_0000;
-    }
-}
+mod attrs;
+pub(crate) use attrs::Attrs;
 
 /// Foreground + background + attributes bundle. `Copy` and composable.
 ///
@@ -50,24 +26,24 @@ impl Style {
         Self {
             fg: None,
             bg: None,
-            attrs: Attrs::empty(),
+            attrs: Attrs::NONE,
         }
     }
 
     /// Foreground color.
-    pub fn fg(mut self, color: Color) -> Self {
+    pub const fn fg(mut self, color: Color) -> Self {
         self.fg = Some(color);
         self
     }
 
     /// Background color.
-    pub fn bg(mut self, color: Color) -> Self {
+    pub const fn bg(mut self, color: Color) -> Self {
         self.bg = Some(color);
         self
     }
 
     /// Foreground from RGB.
-    pub fn rgb(self, r: u8, g: u8, b: u8) -> Self {
+    pub const fn rgb(self, r: u8, g: u8, b: u8) -> Self {
         self.fg(Color::Rgb(r, g, b))
     }
 
@@ -83,7 +59,7 @@ impl Style {
     }
 
     /// Background from RGB.
-    pub fn on_rgb(self, r: u8, g: u8, b: u8) -> Self {
+    pub const fn on_rgb(self, r: u8, g: u8, b: u8) -> Self {
         self.bg(Color::Rgb(r, g, b))
     }
 
@@ -98,19 +74,19 @@ impl Style {
     }
 
     /// Overlay `other` onto `self` (colors override, attributes union).
-    pub fn merge(mut self, other: Style) -> Self {
+    pub const fn merge(mut self, other: Style) -> Self {
         if other.fg.is_some() {
             self.fg = other.fg;
         }
         if other.bg.is_some() {
             self.bg = other.bg;
         }
-        self.attrs |= other.attrs;
+        self.attrs = self.attrs.union(other.attrs);
         self
     }
 
     /// Wrap `val` in a [`Styled<T>`](crate::Styled) with this style.
-    pub fn apply<T: std::fmt::Display>(self, val: T) -> crate::styled::Styled<T> {
+    pub const fn apply<T: std::fmt::Display>(self, val: T) -> crate::styled::Styled<T> {
         crate::styled::Styled::new(val, self)
     }
 }
@@ -125,18 +101,18 @@ macro_rules! style_methods {
         impl Style {
             $(
                 #[doc = concat!($doc, " foreground.")]
-                pub fn $fg(self) -> Self {
+                pub const fn $fg(self) -> Self {
                     self.fg(Color::$color)
                 }
                 #[doc = concat!($doc, " background.")]
-                pub fn $bg(self) -> Self {
+                pub const fn $bg(self) -> Self {
                     self.bg(Color::$color)
                 }
             )*
             $(
                 #[doc = concat!($attr_doc, ".")]
-                pub fn $attr(mut self) -> Self {
-                    self.attrs |= Attrs::$flag;
+                pub const fn $attr(mut self) -> Self {
+                    self.attrs = self.attrs.union(Attrs::$flag);
                     self
                 }
             )*

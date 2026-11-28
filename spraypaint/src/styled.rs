@@ -15,7 +15,7 @@ pub struct Styled<T> {
 }
 
 impl<T: fmt::Display> Styled<T> {
-    pub(crate) fn new(inner: T, style: Style) -> Self {
+    pub(crate) const fn new(inner: T, style: Style) -> Self {
         Self { inner, style }
     }
 

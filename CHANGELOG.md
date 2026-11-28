@@ -20,13 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `spraypaint::ext::Colorize` | `spraypaint::Colorize` |
 | `spraypaint::gradient::Gradient` | `spraypaint::Gradient` |
 | `spraypaint::style::Style` | `spraypaint::Style` |
-| `spraypaint::style::Attrs` | `spraypaint::Attrs` |
 | `spraypaint::utils::strip_ansi` | `spraypaint::strip_ansi` |
 | `"text".gradient(a, b)` | `"text".gradient([a, b])` |
 | `"text".gradient_multi(vec![a, b, c])`, `gradient_multi(stops.to_vec())` | `"text".gradient([a, b, c])`, `"text".gradient(stops)`. Any `IntoIterator<Item = Color>` works, and fewer than two stops no longer panics. |
 | `Gradient::new(text, a, b)` | `Gradient::new(text, [a, b])` |
 | `Gradient::multi_stop(text, stops)` | `Gradient::new(text, stops)` |
 | `gradient.with_style(style)` | `gradient.style(style)` |
+| `Attrs` (`spraypaint::Attrs`, `spraypaint::style::Attrs`) | Removed with no replacement type. Set attributes with the `Style` builders (`Style::new().bold().underline()`), combine styles with `Style::merge`, and compare whole styles with `==`. |
 
 ### Added
 
@@ -40,8 +40,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `repository` field in both crate manifests, so crates.io and docs.rs link back
   to the source.
 
+- `Style` values can be constants: `const ERROR: Style = Style::new().red().bold();`.
+  `Style::fg`, `bg`, `rgb`, `on_rgb`, `merge`, `apply` and all 41 named
+  colour, background and attribute builders are now `const fn` (ADR 0008).
+  `Style::hex` and `on_hex` are not: they parse text at run time.
+
 ### Changed
 
+- **Breaking:** `Attrs` is no longer public. It was a `bitflags` type, so a
+  major release of `bitflags` would have been a breaking change here; no
+  dependency's types appear in the public API now (ADR 0008). No public
+  function took or returned it. See the migration table.
+- `#![deny(unsafe_code)]` is now `#![forbid(unsafe_code)]`, so no module can
+  opt back in to `unsafe` (ADR 0010).
+- The `Debug` output of `Style` shows its attributes as a number instead of
+  flag names, a consequence of dropping `bitflags`.
+- The escape-sequence writer is split into a writer and a `downgrade` module
+  to keep source files within 200 lines. Rendered output is byte-for-byte
+  unchanged; new tests pin the bytes at every colour level.
 - The named colour, `bright_` colour, `on_` background and attribute methods on
   `Colorize`, `Styled` and `Style` are generated from one internal table of
   style tokens instead of being written by hand three times, so the three types
@@ -89,6 +105,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   language feature can no longer break the MSRV unnoticed.
 - CI: nightly test jobs no longer fail the workflow, so a nightly compiler
   regression cannot block `main`.
+
+### Removed
+
+- The `bitflags` and `arrayvec` dependencies. `spraypaint` now depends only on
+  `spraypaint-macros` (ADR 0010); each had backed a few lines.
 
 ### Fixed
 
