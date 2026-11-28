@@ -21,6 +21,11 @@ macros = ["dep:spraypaint-macros"]
 # Exact requirement: the two crates share a version and release together.
 spraypaint-macros = { version = "=0.2.0", path = "../spraypaint-macros", optional = true }
 
+# Switches on escape processing in the classic Windows console (ADR 0009).
+# Other targets have no dependencies.
+[target.'cfg(windows)'.dependencies]
+enable-ansi-support = "0.3"
+
 [dev-dependencies]
 
 [[example]]

@@ -229,6 +229,20 @@ Two consequences worth knowing:
 - `CI` is not a signal. A CI job that wants colour in its logs sets
   `FORCE_COLOR=1` (or `2`, `3`) or `CLICOLOR_FORCE=1`.
 
+### Windows
+
+On Windows the classic console shows escape sequences as text until escape
+processing is switched on. spraypaint switches it on the first time it detects
+a stream that is a terminal, so `paint!` works in `cmd.exe` and PowerShell
+without setup. The mode belongs to the console, so it is switched on even when
+one of stdout and stderr is redirected, and it is left on when the program
+exits.
+
+If the console refuses, the stream counts as not a terminal (step 4): it gets
+plain text unless `FORCE_COLOR` or `CLICOLOR_FORCE` is set. A terminal that
+sets `TERM`, such as mintty or Git Bash, interprets escapes itself and is not
+asked. A classic console with no other signal is detected as 16 colours.
+
 Ask which level a stream resolved to with `color_level`:
 
 ```rust

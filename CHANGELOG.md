@@ -47,6 +47,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `styled!(stderr, …)` returns a `String` rendered at stderr's colour level,
   for text that will be written to stderr by other means.
 
+- On Windows, escape processing is switched on the first time a stream that
+  is a terminal is detected, so styled output renders in the classic console
+  without setup. A console that refuses gets plain text, never raw escape
+  codes, unless a variable forces colour
+  ([#30](https://github.com/slow-machines/spraypaint/issues/30), ADR 0009).
+- Windows builds depend on `enable-ansi-support`. ADR 0009 named
+  `anstyle-query`, but its call gives up when stdout is redirected, which
+  would take colour away from a console stderr; `enable-ansi-support`
+  switches the mode on the console itself. Other targets still have no
+  dependencies.
+
 ### Changed
 
 - **Breaking:** the `ColorLevel` variants are `Off`, `Ansi16`, `Ansi256` and

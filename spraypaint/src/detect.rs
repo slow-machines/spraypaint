@@ -16,6 +16,7 @@
 //! - `stream`: which stream the current render is for.
 
 mod cache;
+mod console;
 mod depth;
 mod overrides;
 mod precedence;
