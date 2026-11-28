@@ -102,8 +102,6 @@ struct PaintInput {
 
 impl Parse for PaintInput {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        // Lone ident without comma isn't a mode flag; fall through to string parse.
-        if input.peek(syn::Ident) && !input.peek2(Token![,]) {}
         if input.peek(syn::Ident) {
             let ident: syn::Ident = input.parse()?;
             let _: Token![,] = input.parse()?;

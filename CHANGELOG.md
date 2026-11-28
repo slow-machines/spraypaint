@@ -16,3 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   design and six recording the decisions of the
   [1.0 roadmap](https://github.com/slow-machines/spraypaint/issues/1).
 - This changelog.
+
+### Fixed
+
+- Removed an empty `if` in the `paint!` argument parser that failed Clippy under
+  `-D warnings`. No behaviour change.
