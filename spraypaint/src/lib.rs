@@ -39,6 +39,8 @@
 
 pub(crate) mod ansi;
 pub(crate) mod styled;
+pub(crate) mod styled_chain;
+pub(crate) mod table;
 
 pub mod color;
 pub mod detect;
@@ -57,6 +59,13 @@ pub use utils::strip_ansi;
 
 pub use spraypaint_macros::paint;
 pub use spraypaint_macros::styled;
+
+/// Plumbing for the macro crate and the test suite. Not part of the public
+/// API: it carries no semver promise.
+#[doc(hidden)]
+pub mod __private {
+    pub use crate::table::STYLE_TOKENS;
+}
 
 /// Common imports: `use spraypaint::prelude::*`.
 pub mod prelude {
