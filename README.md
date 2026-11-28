@@ -10,6 +10,22 @@ Terminal string styling for Rust.
 cargo add spraypaint
 ```
 
+### Cargo features
+
+| Feature | Default | What it does |
+|---|---|---|
+| `macros` | on | The `paint!` and `styled!` template macros. |
+
+If you only want the method API (`Colorize`, `Style`, gradients), turn the
+feature off and skip compiling the proc-macro stack (`syn` and friends):
+
+```
+cargo add spraypaint --no-default-features
+```
+
+The macros expand to `::spraypaint::…` paths, so they do not work if you rename
+the dependency in `Cargo.toml`.
+
 ## Quick Start
 
 ```rust

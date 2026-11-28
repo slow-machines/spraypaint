@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A `macros` Cargo feature, on by default, that gates the `paint!` and
+  `styled!` re-exports and makes the `spraypaint-macros` dependency optional.
+  A caller who only wants the method API can set `default-features = false`
+  and skip compiling `syn`, `quote` and `proc-macro2`. CI tests and lints that
+  configuration. Nothing changes for callers on default features.
 - `GLOSSARY.md` defining the project's vocabulary (template, span, interpolation,
   run, stream, style token, colour level, downgrade), so the 1.0 work uses one
   set of terms.
@@ -42,6 +47,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `spraypaint` depends on `spraypaint-macros` with an exact version requirement
+  (`=0.1.2`), so the two crates can never be mixed at different versions.
+  `spraypaint-macros` is now documented as an implementation detail with no
+  semver promise for direct use, along with the known limitation that the
+  macros expand to `::spraypaint::…` paths and break if the dependency is
+  renamed (ADR 0010).
 - The named colour, `bright_` colour, `on_` background and attribute methods on
   `Colorize`, `Styled` and `Style` are generated from one internal table of
   style tokens instead of being written by hand three times, so the three types
