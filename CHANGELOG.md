@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** the minimum supported Rust version is now 1.85 (was 1.70). The
+  declared 1.70 no longer built: `proc-macro2`, `quote` and `syn` require 1.71.
+  1.85 is the version chosen in ADR 0010; the edition stays 2021 for now.
 - CI: nightly test jobs no longer fail the workflow, so a nightly compiler
   regression cannot block `main`.
 
