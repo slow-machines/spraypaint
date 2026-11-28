@@ -27,6 +27,7 @@ mod palette;
 ///
 /// Each character's colour is downgraded to the colour level like any other
 /// colour. The exact colours between stops are not part of the API contract.
+#[must_use = "Gradient does nothing until it is displayed or painted"]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gradient {
     text: String,

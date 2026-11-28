@@ -2,7 +2,7 @@
 
 /// A set of SGR text attributes, one bit each. Private: the public API names
 /// attributes only through the builders (ADR 0008).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub(crate) struct Attrs(u16);
 
 /// Defines one flag per row and [`Attrs::SGR`], which pairs each flag with

@@ -1,7 +1,9 @@
 //! Color types: ANSI 16, Xterm 256, and 24-bit RGB.
 
+mod convert;
+
 /// Standard 16-color ANSI palette.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AnsiColor {
     /// SGR 30/40
     Black,
@@ -65,7 +67,8 @@ impl AnsiColor {
 }
 
 /// Terminal color: ANSI 16, Xterm 256, or 24-bit RGB.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Color {
     /// Standard 16-color.
     Ansi(AnsiColor),

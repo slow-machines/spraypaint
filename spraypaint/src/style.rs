@@ -13,7 +13,7 @@ pub(crate) use attrs::Attrs;
 /// let s = Style::new().fg(Color::RED).bold().underline();
 /// ```
 #[must_use = "Style is a builder; assign or use the result"]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Style {
     pub(crate) fg: Option<Color>,
     pub(crate) bg: Option<Color>,

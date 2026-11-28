@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `Gradient::multi_stop(text, stops)` | `Gradient::new(text, stops)` |
 | `gradient.with_style(style)` | `gradient.style(style)` |
 | `Attrs` (`spraypaint::Attrs`, `spraypaint::style::Attrs`) | Removed with no replacement type. Set attributes with the `Style` builders (`Style::new().bold().underline()`), combine styles with `Style::merge`, and compare whole styles with `==`. |
+| `styled.and(style)` | `styled.style(style)` |
+| Exhaustive `match` on `Color` (`Ansi`, `Xterm`, `Rgb` and no other arm) | Add a wildcard arm (`_ => …`). `Color` is `#[non_exhaustive]`. |
 
 ### Added
 
@@ -49,9 +51,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Style::fg`, `bg`, `rgb`, `on_rgb`, `merge`, `apply` and all 41 named
   colour, background and attribute builders are now `const fn` (ADR 0008).
   `Style::hex` and `on_hex` are not: they parse text at run time.
+- Standard traits on the public types, as decided in
+  [issue #7](https://github.com/slow-machines/spraypaint/issues/7): `Style`
+  derives `Hash` (joining `Debug, Clone, Copy, PartialEq, Eq, Default`), so a
+  style can be a map key; `Styled<T>` implements `PartialEq` and `Eq` where
+  `T` does; `Color` and `AnsiColor` implement `Hash`.
+- `Color` converts from `AnsiColor` and from an `(r, g, b)` tuple:
+  `Color::from(AnsiColor::Red)`, `Color::from((255, 87, 51))`.
 
 ### Changed
 
+- **Breaking:** `Styled::and(Style)` is renamed `Styled::style(Style)`,
+  matching `Colorize::style` and `Gradient::style`. Calling `.style(..)` on a
+  `Styled` now layers the style onto the same value; in 0.1 that call resolved
+  to `Colorize::style` and wrapped it in a second `Styled`. See the migration
+  table.
+- **Breaking:** `Color` is `#[non_exhaustive]`, so a colour kind can be added
+  after 1.0 without a major release (ADR 0008). A `match` on `Color` outside
+  this crate needs a wildcard arm. `AnsiColor` is not: the sixteen are fixed.
+- `Styled` and `Gradient` are `#[must_use]`, as `Style` already was, so a
+  styled value that is built and then dropped without being displayed or
+  painted is a compiler warning. The type-level attribute covers every method
+  that returns one of them, including all of `Colorize`.
 - **Breaking:** `Attrs` is no longer public. It was a `bitflags` type, so a
   major release of `bitflags` would have been a breaking change here; no
   dependency's types appear in the public API now (ADR 0008). No public
