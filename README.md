@@ -74,12 +74,16 @@ paint!("Hello {green.bold {name}}, you have {cyan {count}} messages.");
 // No newline (like print!)
 paint!(inline, "{yellow Loading...}");
 
-// To stderr
+// To stderr, at stderr's colour level
 paint!(stderr, "{red.bold FATAL:} unrecoverable error");
 
 // styled! returns a String instead of printing
 let msg = styled!("{red.bold Error:} disk full");
-log::error!("{msg}");
+println!("{msg}");
+
+// styled!(stderr, ...) renders the String at stderr's colour level
+let warning = styled!(stderr, "{yellow.bold Warning:} disk almost full");
+eprintln!("{warning}");
 ```
 
 ### Recognized style tokens
@@ -130,7 +134,7 @@ use spraypaint::Colorize;
 // Without newline
 "loading".yellow().paint_inline();
 
-// To stderr
+// To stderr, at stderr's colour level
 "fatal".red().bold().paint_err();
 ```
 
@@ -197,29 +201,101 @@ text is plain, and with one stop it is a solid colour. The colour advances per
 
 ## Color Detection
 
-spraypaint auto-detects terminal color support on first use.
+stdout and stderr each have their own colour level, detected on first use and
+cached. A program whose stdout is piped still gets colour on a terminal
+stderr, and the reverse. For each stream, the first row that applies decides;
+an empty variable counts as unset.
 
-| Environment Variable | Effect |
-|---|---|
-| `NO_COLOR=1` | Disable all color (level 0) |
-| `FORCE_COLOR=1` | Force basic 16-color |
-| `FORCE_COLOR=2` | Force 256-color |
-| `FORCE_COLOR=3` | Force truecolor |
-| `COLORTERM=truecolor` | Enable truecolor |
-| `TERM=xterm-256color` | Enable 256-color |
+| Step | Signal | Colour level |
+|---|---|---|
+| 1 | `NO_COLOR` set | Off |
+| 2 | `FORCE_COLOR=0` or `false` | Off |
+| 2 | `FORCE_COLOR=1` or `true` | 16 colours |
+| 2 | `FORCE_COLOR=2` | 256 colours |
+| 2 | `FORCE_COLOR=3` | Truecolour |
+| 2 | `FORCE_COLOR` set to anything else | 16 colours |
+| 3 | `CLICOLOR_FORCE` set and not `0` | On, at the depth from step 6 |
+| 4 | The stream is not a terminal (piped or redirected) | Off |
+| 5 | `TERM=dumb` or `CLICOLOR=0` | Off |
+| 6 | `COLORTERM=truecolor` or `24bit` | Truecolour |
+| 6 | `TERM` contains `256color` | 256 colours |
+| 6 | Windows only: `WT_SESSION` set, or `TERM_PROGRAM=vscode` | Truecolour |
+| 6 | Anything else | 16 colours |
 
-Override programmatically:
+Two consequences worth knowing:
+
+- Piped or redirected output has no escape sequences unless `FORCE_COLOR` or
+  `CLICOLOR_FORCE` is set. Off means none at all, bold and underline included.
+- `CI` is not a signal. A CI job that wants colour in its logs sets
+  `FORCE_COLOR=1` (or `2`, `3`) or `CLICOLOR_FORCE=1`.
+
+### Windows
+
+On Windows the classic console shows escape sequences as text until escape
+processing is switched on. spraypaint switches it on the first time it detects
+a stream that is a terminal, so `paint!` works in `cmd.exe` and PowerShell
+without setup. The mode belongs to the console, so it is switched on even when
+one of stdout and stderr is redirected, and it is left on when the program
+exits.
+
+If the console refuses, the stream counts as not a terminal (step 4): it gets
+plain text unless `FORCE_COLOR` or `CLICOLOR_FORCE` is set. A terminal that
+sets `TERM`, such as mintty or Git Bash, interprets escapes itself and is not
+asked. A classic console with no other signal is detected as 16 colours.
+
+Ask which level a stream resolved to with `color_level`:
+
+```rust
+use spraypaint::{color_level, ColorLevel, Stream};
+
+if color_level(Stream::Stderr) == ColorLevel::Off {
+    // stderr is piped, or the user asked for no colour
+}
+```
+
+### Which stream a render uses
+
+A `Display` impl cannot see where its output is going, so a styled value
+formatted with `println!`, `format!` or `.to_string()` renders at **stdout's**
+level. Three routes render at stderr's level: `paint!(stderr, …)`,
+`styled!(stderr, …)` and `.paint_err()`.
+
+Known limitation: `eprintln!("{}", x.red())` uses stdout's level, not
+stderr's. With stdout piped and stderr on a terminal it prints plain text.
+Write `x.red().paint_err()` or `paint!(stderr, "{red {x}}")` instead.
+
+### Overriding
+
+`set_color_level` overrides both streams for the whole process; `None` returns
+to detection:
 
 ```rust
 use spraypaint::{set_color_level, ColorLevel};
 
-set_color_level(ColorLevel::TrueColor);
-// or
-set_color_level(ColorLevel::None); // disable color
+set_color_level(Some(ColorLevel::TrueColor)); // e.g. --color=always
+set_color_level(Some(ColorLevel::Off));       // no escape sequences at all
+set_color_level(None);                        // back to detection
 ```
 
-Colors automatically downgrade when the terminal doesn't support them:
-- TrueColor → Xterm256 → Basic16 → no color
+`with_color_level` overrides both streams on the current thread for the
+duration of a closure. The previous state is restored when the closure
+returns, and when it panics. Use it in tests, which run in parallel:
+
+```rust
+use spraypaint::{with_color_level, ColorLevel, Colorize};
+
+#[test]
+fn errors_are_red() {
+    let rendered = with_color_level(ColorLevel::Ansi16, || "boom".red().to_string());
+    assert_eq!(rendered, "\x1b[31mboom\x1b[0m");
+}
+```
+
+The lookup order is: scoped override (`with_color_level`), then process-wide
+override (`set_color_level`), then detection.
+
+A colour the level cannot show is downgraded to its nearest equivalent:
+`TrueColor` → `Ansi256` → `Ansi16`. At `Off` nothing is emitted.
 
 ---
 

@@ -6,6 +6,7 @@ use std::io::Write as _;
 use crate::ansi;
 use crate::color::Color;
 use crate::detect::ColorLevel;
+use crate::detect::stream::stderr_scope;
 use crate::style::Style;
 use crate::table::style_table;
 
@@ -26,7 +27,7 @@ mod palette;
 /// ```
 ///
 /// Each character's colour is downgraded to the colour level like any other
-/// colour. The exact colours between stops are not part of the API contract.
+/// colour: stdout's level, except in [`paint_err`](Gradient::paint_err). The exact colours between stops are not part of the API contract.
 #[must_use = "Gradient does nothing until it is displayed or painted"]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gradient {
@@ -64,8 +65,11 @@ impl Gradient {
         let _ = std::io::stdout().flush();
     }
 
-    /// Print to stderr with a trailing newline.
+    /// Print to stderr with a trailing newline, at stderr's colour level.
+    ///
+    /// Unlike `eprintln!("{}", self)`, which renders at stdout's level.
     pub fn paint_err(&self) {
+        let _scope = stderr_scope();
         eprintln!("{self}");
     }
 
@@ -106,7 +110,7 @@ style_table!(gradient_methods);
 
 impl fmt::Display for Gradient {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if crate::detect::color_level() == ColorLevel::None {
+        if crate::detect::render_level() == ColorLevel::Off {
             return f.write_str(&self.text);
         }
         let last = self.text.chars().count().saturating_sub(1);
@@ -126,29 +130,4 @@ impl fmt::Display for Gradient {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Generates the test that calls every background and attribute style
-    /// token on [`Gradient`].
-    macro_rules! parity_tests {
-        (
-            colors { $($fg:ident $bg:ident $color:ident $doc:literal;)* }
-            attrs { $($attr:ident $flag:ident $attr_doc:literal;)* }
-        ) => {
-            #[test]
-            fn every_background_and_attribute_token_is_a_method() {
-                let plain = || Gradient::new("x", []);
-                $(assert_eq!(plain().$bg().base_style, Style::new().$bg());)*
-                $(assert_eq!(plain().$attr().base_style, Style::new().$attr());)*
-            }
-        };
-    }
-    style_table!(parity_tests);
-
-    #[test]
-    fn style_merges_onto_earlier_styles() {
-        let gradient = Gradient::new("x", []).bold().style(Style::new().on_red());
-        assert_eq!(gradient.base_style, Style::new().bold().on_red());
-    }
-}
+mod tests;

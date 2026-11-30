@@ -1,35 +1,45 @@
 //! cargo run --example detect
 //!
-//! Try: NO_COLOR=1, FORCE_COLOR=3, COLORTERM=truecolor
+//! Try: NO_COLOR=1, FORCE_COLOR=3, CLICOLOR_FORCE=1, COLORTERM=truecolor,
+//! or pipe the output through `cat`. The two streams are detected separately:
+//! `cargo run --example detect | cat` leaves stderr coloured.
 
-use spraypaint::{ColorLevel, Colorize, color_level, set_color_level};
+use spraypaint::{ColorLevel, Colorize, Stream, color_level, set_color_level, with_color_level};
+
+const LEVELS: [ColorLevel; 4] = [
+    ColorLevel::TrueColor,
+    ColorLevel::Ansi256,
+    ColorLevel::Ansi16,
+    ColorLevel::Off,
+];
 
 fn main() {
-    let level = color_level();
-    println!("Detected color level: {:?}", level);
+    report_detected();
 
-    println!();
-    println!("--- Rendering at detected level ---");
+    // A scoped override lasts for one closure on this thread.
+    for level in LEVELS {
+        println!("\n--- with_color_level({level:?}, …) ---");
+        with_color_level(level, render_samples);
+    }
+
+    // A process-wide override lasts until it is cleared.
+    println!("\n--- set_color_level(Some(Off)) ---");
+    set_color_level(Some(ColorLevel::Off));
     render_samples();
 
-    println!();
-    println!("--- Forcing TrueColor ---");
-    set_color_level(ColorLevel::TrueColor);
+    println!("\n--- set_color_level(None): back to detection ---");
+    set_color_level(None);
     render_samples();
+}
 
-    println!();
-    println!("--- Forcing Xterm256 ---");
-    set_color_level(ColorLevel::Xterm256);
-    render_samples();
+/// Prints each stream's detected level and renders at it.
+fn report_detected() {
+    println!("stdout colour level: {:?}", color_level(Stream::Stdout));
+    println!("stderr colour level: {:?}", color_level(Stream::Stderr));
+    let on_stderr = "This line is on stderr, at stderr's level";
+    on_stderr.green().paint_err();
 
-    println!();
-    println!("--- Forcing Basic16 ---");
-    set_color_level(ColorLevel::Basic16);
-    render_samples();
-
-    println!();
-    println!("--- Forcing No Color ---");
-    set_color_level(ColorLevel::None);
+    println!("\n--- Rendering at the detected level ---");
     render_samples();
 }
 

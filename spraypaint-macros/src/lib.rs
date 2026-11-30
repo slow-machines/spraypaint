@@ -24,6 +24,8 @@ mod expand;
 mod expansion_guard;
 mod hex;
 mod input;
+#[cfg(test)]
+mod stream_scope;
 mod template;
 mod tokens;
 
@@ -31,6 +33,9 @@ use proc_macro::TokenStream;
 use quote::quote;
 
 /// Print styled text to stdout (with trailing newline by default).
+///
+/// `paint!(stderr, …)` prints to stderr and renders at stderr's colour
+/// level; the other forms render at stdout's.
 ///
 /// ```text
 /// paint!("template string")
@@ -51,9 +56,15 @@ pub fn paint(input: TokenStream) -> TokenStream {
 
 /// Return an owned `String` with ANSI styling applied (does not print).
 ///
+/// The string is rendered at stdout's colour level. For text that will be
+/// written to stderr, `styled!(stderr, …)` renders at stderr's level.
+///
 /// ```rust,ignore
 /// let msg = styled!("{red.bold Error:} something went wrong");
-/// eprintln!("{msg}");
+/// println!("{msg}");
+///
+/// let warning = styled!(stderr, "{yellow.bold Warning:} disk almost full");
+/// eprintln!("{warning}");
 /// ```
 #[proc_macro]
 pub fn styled(input: TokenStream) -> TokenStream {

@@ -20,7 +20,7 @@
 //!
 //! // Compose styled values for format strings / loggers
 //! let msg = "critical".red().bold();
-//! eprintln!("status: {msg}");
+//! println!("status: {msg}");
 //! # }
 //! ```
 //!
@@ -32,28 +32,65 @@
 //!   [`Gradient`]) is unaffected:
 //!
 //!   ```toml
-//!   spraypaint = { version = "0.2", default-features = false }
+//!   spraypaint = { version = "0.3", default-features = false }
 //!   ```
 //!
 //! The macros expand to `::spraypaint::…` paths, so they stop working if the
 //! dependency is renamed in `Cargo.toml` (`package = "spraypaint"` under
 //! another name).
 //!
-//! ## Color Levels
+//! ## Colour Levels
 //!
-//! spraypaint auto-detects terminal color support via environment variables:
-//! - `NO_COLOR` → disable all color
-//! - `FORCE_COLOR=3` → force truecolor
-//! - `COLORTERM=truecolor` → enable RGB
+//! Each [`Stream`], stdout and stderr, has its own colour level, detected on
+//! first use from the environment and from whether that stream is a
+//! terminal. A program whose stdout is piped still gets colour on a terminal
+//! stderr. [`color_level`] lists the precedence; in short:
 //!
-//! Override programmatically:
-//! ```rust,no_run
-//! use spraypaint::{set_color_level, ColorLevel};
-//! set_color_level(ColorLevel::TrueColor);
+//! - `NO_COLOR` turns colour off.
+//! - `FORCE_COLOR` (`0` to `3`) and `CLICOLOR_FORCE` decide the level even
+//!   when the output is piped.
+//! - Piped or redirected output otherwise has no escape sequences.
+//! - `COLORTERM=truecolor` and a `TERM` containing `256color` set the depth.
+//!
+//! ### Overriding
+//!
+//! [`set_color_level`] overrides both streams for the whole process, and
+//! `None` returns to detection. [`with_color_level`] overrides them on the
+//! current thread for the duration of a closure, which is what a test wants.
+//! The lookup order is scoped override, then process-wide override, then
+//! detection.
+//!
+//! ```rust
+//! use spraypaint::{set_color_level, with_color_level, ColorLevel, Colorize};
+//!
+//! // For the whole process, e.g. from a `--color=always` flag:
+//! set_color_level(Some(ColorLevel::TrueColor));
+//! set_color_level(None); // back to detection
+//!
+//! // For one closure on this thread:
+//! let plain = with_color_level(ColorLevel::Off, || "x".red().to_string());
+//! assert_eq!(plain, "x");
 //! ```
+//!
+//! ### Which stream a render uses
+//!
+//! A `Display` impl cannot see where its output is going, so a styled value
+//! formatted with `println!`, `format!` or `to_string` renders at
+//! **stdout's** level. Three routes render at stderr's level:
+//! `paint!(stderr, …)`, `styled!(stderr, …)` and `.paint_err()`.
+//!
+//! This is a known limitation: `eprintln!("{}", x.red())` uses stdout's
+//! level, not stderr's. With stdout piped and stderr on a terminal it prints
+//! plain text. Write `x.red().paint_err()` or `paint!(stderr, "{red {x}}")`
+//! instead.
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 #![allow(clippy::module_name_repetitions)]
+
+// The macros expand to `::spraypaint::…` paths; this lets the crate's own
+// unit tests use them.
+#[cfg(all(test, feature = "macros"))]
+extern crate self as spraypaint;
 
 pub(crate) mod ansi;
 pub(crate) mod styled;
@@ -68,7 +105,7 @@ pub(crate) mod style;
 pub(crate) mod utils;
 
 pub use color::{AnsiColor, Color, ParseColorError};
-pub use detect::{ColorLevel, color_level, set_color_level};
+pub use detect::{ColorLevel, Stream, color_level, set_color_level, with_color_level};
 pub use ext::Colorize;
 pub use gradient::Gradient;
 pub use style::Style;
@@ -106,6 +143,8 @@ pub use spraypaint_macros::{paint, styled};
 /// ```
 #[doc(hidden)]
 pub mod __private {
+    #[cfg(feature = "macros")]
+    pub use crate::detect::stream::stderr_scope;
     #[cfg(feature = "macros")]
     pub use crate::ext::Colorize;
     pub use crate::table::STYLE_TOKENS;

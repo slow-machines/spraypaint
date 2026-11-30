@@ -3,10 +3,9 @@
 
 use proc_macro2::TokenStream;
 use quote::quote;
-use syn::LitStr;
 
 use crate::codegen::parts_to_exprs;
-use crate::input::{PaintInput, PrintMode};
+use crate::input::{PaintInput, PrintMode, StyledInput};
 use crate::template::parse_template;
 
 /// The expansion of `paint!(input)`, or a `compile_error!` for bad input.
@@ -31,18 +30,26 @@ fn try_paint(input: TokenStream) -> syn::Result<TokenStream> {
 }
 
 fn try_styled(input: TokenStream) -> syn::Result<TokenStream> {
-    let lit: LitStr = syn::parse2(input)?;
-    let parts = parse_template(&lit.value(), lit.span())?;
+    let input: StyledInput = syn::parse2(input)?;
+    let parts = parse_template(&input.template, input.template_span)?;
     let exprs = parts_to_exprs(&parts);
+    let scope = input.stderr.then(stderr_scope);
     Ok(quote! {
         {
             use ::std::fmt::Write as _;
+            #scope
             let mut __buf = ::std::string::String::new();
             #( ::std::write!(__buf, "{}", #exprs)
                 .expect("fmt::Write to String is infallible"); )*
             __buf
         }
     })
+}
+
+/// A statement that makes the rest of its block render at stderr's colour
+/// level: it holds a stderr scope until the block ends.
+fn stderr_scope() -> TokenStream {
+    quote! { let __spraypaint_scope = ::spraypaint::__private::stderr_scope(); }
 }
 
 fn print_line(exprs: &[TokenStream]) -> TokenStream {
@@ -66,8 +73,10 @@ fn print_inline(exprs: &[TokenStream]) -> TokenStream {
 }
 
 fn print_err_line(exprs: &[TokenStream]) -> TokenStream {
+    let scope = stderr_scope();
     quote! {
         {
+            #scope
             #( ::std::eprint!("{}", #exprs); )*
             ::std::eprintln!();
         }

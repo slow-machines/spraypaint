@@ -1,4 +1,4 @@
-//! Parsing of the `paint!` argument list.
+//! Parsing of the `paint!` and `styled!` argument lists.
 
 use proc_macro2::Span;
 use syn::{
@@ -48,4 +48,39 @@ fn parse_mode(input: ParseStream) -> syn::Result<PrintMode> {
             format!("unknown paint! mode `{other}`; expected `inline` or `stderr`"),
         )),
     }
+}
+
+/// The arguments of one `styled!` call: an optional `stderr,`, then the
+/// template.
+pub(crate) struct StyledInput {
+    /// Whether the string is rendered for stderr.
+    pub(crate) stderr: bool,
+    pub(crate) template: String,
+    pub(crate) template_span: Span,
+}
+
+impl Parse for StyledInput {
+    fn parse(input: ParseStream) -> syn::Result<Self> {
+        let stderr = input.peek(Ident);
+        if stderr {
+            parse_stderr(input)?;
+        }
+        let lit: LitStr = input.parse()?;
+        Ok(StyledInput {
+            stderr,
+            template: lit.value(),
+            template_span: lit.span(),
+        })
+    }
+}
+
+/// Parses the leading `stderr,` of `styled!`.
+fn parse_stderr(input: ParseStream) -> syn::Result<()> {
+    let ident: Ident = input.parse()?;
+    let _: Token![,] = input.parse()?;
+    if ident == "stderr" {
+        return Ok(());
+    }
+    let message = format!("unknown styled! stream `{ident}`; expected `stderr`");
+    Err(syn::Error::new(ident.span(), message))
 }

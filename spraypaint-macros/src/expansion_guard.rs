@@ -20,6 +20,7 @@ fn expansions() -> Vec<TokenStream> {
         expand::paint(quote! { inline, #TEMPLATE }),
         expand::paint(quote! { stderr, #TEMPLATE }),
         expand::styled(quote! { #TEMPLATE }),
+        expand::styled(quote! { stderr, #TEMPLATE }),
     ]
 }
 

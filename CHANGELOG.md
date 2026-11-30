@@ -7,6 +7,103 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
+### Migrating from 0.2
+
+| 0.2 | 0.3 |
+|---|---|
+| `ColorLevel::None` | `ColorLevel::Off` |
+| `ColorLevel::Basic16` | `ColorLevel::Ansi16` |
+| `ColorLevel::Xterm256` | `ColorLevel::Ansi256` |
+| `color_level()` | `color_level(Stream::Stdout)`, or `color_level(Stream::Stderr)` for stderr's level. |
+| `set_color_level(level)` | `set_color_level(Some(level))`. `set_color_level(None)` returns to detection. |
+| A test that calls `set_color_level` and guards it with a mutex | `with_color_level(level, \|\| …)`: scoped to the test's thread, so no lock is needed. |
+| `paint!(stderr, …)` and `.paint_err()` render at stdout's colour level | They render at stderr's. Code that relied on stdout's level for stderr text formats it with `styled!` and writes it with `eprintln!`. |
+| `CI` set gives 16 colours, even when the output is piped | `CI` is not a signal. A CI job that wants colour sets `FORCE_COLOR=1` (or `2`, `3`) or `CLICOLOR_FORCE=1`. |
+| Piped or redirected output gets escapes whenever `TERM` or `COLORTERM` is recognised | Output that is not a terminal is `Off`. Set `FORCE_COLOR` or `CLICOLOR_FORCE` to colour it. |
+| `FORCE_COLOR=0` and `FORCE_COLOR=false` give 16 colours | Both give `Off`. |
+| `NO_COLOR=""` (set but empty) turns colour off | An empty variable counts as unset, for every variable detection reads. |
+| A `TERM` of `xterm…`, `screen…`, `tmux…`, `vte…`, `linux` or `rxvt` gives 16 colours without a terminal check | Any terminal gives at least 16 colours unless `TERM=dumb` or `CLICOLOR=0`; `TERM` only raises the depth, when it contains `256color`. |
+| `COLORTERM` and `TERM` are matched ignoring ASCII case; `FORCE_COLOR` is trimmed | Values are matched exactly as written: `truecolor`, `24bit`, `256color`, `dumb`. |
+
+### Added
+
+- Detection reads `CLICOLOR_FORCE` and `CLICOLOR`. `CLICOLOR_FORCE` set to
+  anything but `0` turns colour on even when the output is piped, at the
+  depth `COLORTERM` and `TERM` report; `CLICOLOR=0` turns colour off on a
+  terminal ([#27](https://github.com/slow-machines/spraypaint/issues/27)).
+- `FORCE_COLOR` accepts `true` (16 colours) and `false` (off).
+- `Stream`, an enum of `Stdout` and `Stderr`, at the crate root. stdout and
+  stderr each have their own colour level, detected once on first use and
+  cached, so a program whose stdout is piped still gets colour on a terminal
+  stderr, and the reverse
+  ([#28](https://github.com/slow-machines/spraypaint/issues/28), ADR 0007).
+- `with_color_level(level, || …)` overrides the colour level of both streams
+  on the current thread for the duration of the closure and returns the
+  closure's value. The previous state is restored afterwards, including when
+  the closure panics; nested calls restore the outer level
+  ([#29](https://github.com/slow-machines/spraypaint/issues/29)).
+- `set_color_level(None)` removes the process-wide override and returns to
+  the detected levels.
+- `styled!(stderr, …)` returns a `String` rendered at stderr's colour level,
+  for text that will be written to stderr by other means.
+
+- On Windows, escape processing is switched on the first time a stream that
+  is a terminal is detected, so styled output renders in the classic console
+  without setup. A console that refuses gets plain text, never raw escape
+  codes, unless a variable forces colour
+  ([#30](https://github.com/slow-machines/spraypaint/issues/30), ADR 0009).
+- Windows builds depend on `enable-ansi-support`. ADR 0009 named
+  `anstyle-query`, but its call gives up when stdout is redirected, which
+  would take colour away from a console stderr; `enable-ansi-support`
+  switches the mode on the console itself. Other targets still have no
+  dependencies.
+
+### Changed
+
+- **Breaking:** the `ColorLevel` variants are `Off`, `Ansi16`, `Ansi256` and
+  `TrueColor` (were `None`, `Basic16`, `Xterm256`, `TrueColor`), as decided in
+  [issue #9](https://github.com/slow-machines/spraypaint/issues/9).
+- **Breaking:** the colour level is detected by a fixed six-step precedence
+  (ADR 0007): `NO_COLOR`; `FORCE_COLOR`; `CLICOLOR_FORCE`; not a terminal;
+  `TERM=dumb` or `CLICOLOR=0`; then depth from `COLORTERM` and `TERM`. Empty
+  variables count as unset. The README's detection table lists every row, and
+  the table is part of the semver contract from here on.
+- **Breaking:** `color_level` takes the `Stream` to answer for:
+  `color_level(Stream::Stdout)`.
+- **Breaking:** `set_color_level` takes `Option<ColorLevel>`. `Some(level)`
+  overrides both streams for the whole process; `None` returns to detection.
+- The colour level is looked up in a fixed order: the scoped override of
+  `with_color_level`, then the process-wide override of `set_color_level`,
+  then detection.
+- The crate's own tests pin the level with `with_color_level`. The mutex each
+  test file used to serialise `set_color_level` calls is gone, and the suite
+  runs fully in parallel.
+- Bare `Display` (`println!`, `format!`, `.to_string()`) renders at stdout's
+  colour level. `eprintln!("{}", x.red())` therefore uses stdout's level, not
+  stderr's; this limitation is documented in the README and the crate docs.
+- Detection is a pure function of an environment lookup and a terminal flag,
+  with one unit test per precedence row and edge case.
+
+### Removed
+
+- **Breaking:** `CI` is no longer a detection signal. It used to force 16
+  colours even into a pipe.
+
+### Fixed
+
+- Piped or redirected output no longer receives escape sequences just because
+  `TERM` or `COLORTERM` is recognised: the terminal check now comes before
+  the depth signals
+  ([#27](https://github.com/slow-machines/spraypaint/issues/27)).
+- `paint!(stderr, …)` and `.paint_err()` (on `Styled` and `Gradient`) render
+  at stderr's colour level. They used stdout's, so they sent escapes into a
+  redirected stderr, or plain text to a terminal stderr when stdout was piped
+  ([#28](https://github.com/slow-machines/spraypaint/issues/28)).
+- `FORCE_COLOR=0` turns colour off instead of on.
+- `NO_COLOR=""` no longer counts as set.
+
 ## [0.2.0] - 2026-11-28
 
 ### Migrating from 0.1

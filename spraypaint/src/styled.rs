@@ -4,10 +4,21 @@ use std::fmt;
 use std::io::Write as _;
 
 use crate::ansi;
+use crate::detect::stream::stderr_scope;
 use crate::style::Style;
 
 /// A `Display` value paired with a [`Style`]. ANSI codes are emitted lazily
 /// in the [`fmt::Display`] impl — no allocation until formatted.
+///
+/// # Which stream's colour level
+///
+/// A `Display` impl cannot see where its output is going, so it renders at
+/// stdout's colour level. That is right for `println!`, `format!` and
+/// [`paint`](Styled::paint), and it means `eprintln!("{}", x.red())` uses
+/// **stdout's** level, not stderr's: if stdout is piped and stderr is a
+/// terminal, the text arrives on stderr plain. To render at stderr's level,
+/// use [`paint_err`](Styled::paint_err), `paint!(stderr, …)` or
+/// `styled!(stderr, …)`.
 #[must_use = "Styled does nothing until it is displayed or painted"]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Styled<T> {
@@ -31,8 +42,11 @@ impl<T: fmt::Display> Styled<T> {
         let _ = std::io::stdout().flush();
     }
 
-    /// Print to stderr with a trailing newline.
+    /// Print to stderr with a trailing newline, at stderr's colour level.
+    ///
+    /// Unlike `eprintln!("{}", self)`, which renders at stdout's level.
     pub fn paint_err(&self) {
+        let _scope = stderr_scope();
         eprintln!("{self}");
     }
 }
@@ -62,36 +76,4 @@ impl<T: fmt::Display> Styled<T> {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::sync::{Mutex, MutexGuard};
-
-    use super::*;
-    use crate::detect::{ColorLevel, set_color_level};
-
-    // The colour level is process-wide; the lock stops these tests racing.
-    static LEVEL_LOCK: Mutex<()> = Mutex::new(());
-
-    fn at(level: ColorLevel) -> MutexGuard<'static, ()> {
-        let guard = LEVEL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        set_color_level(level);
-        guard
-    }
-
-    #[test]
-    fn display_contains_reset() {
-        let _guard = at(ColorLevel::TrueColor);
-        let s = Style::new().red().bold().apply("hello");
-        let rendered = s.to_string();
-        assert!(rendered.contains("\x1b["), "should contain escape");
-        assert!(rendered.contains("\x1b[0m"), "should contain reset");
-        assert!(rendered.contains("hello"), "should contain text");
-    }
-
-    #[test]
-    fn no_color_strips_ansi() {
-        let _guard = at(ColorLevel::None);
-        let s = Style::new().red().bold().apply("hello");
-        let rendered = s.to_string();
-        assert_eq!(rendered, "hello");
-    }
-}
+mod tests;

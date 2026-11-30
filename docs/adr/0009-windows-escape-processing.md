@@ -11,7 +11,13 @@ The classic Windows console shows raw escape text unless virtual-terminal proces
 
 ## Decision
 
-On first detection for a stream on Windows, spraypaint enables virtual-terminal processing through `anstyle-query`, a Windows-only target dependency. If enabling fails and nothing forces colour, that stream's level is off. A bare classic console is detected as 16 colours unless another signal says more.
+On first detection for a stream on Windows, spraypaint enables virtual-terminal processing through `enable-ansi-support`, a Windows-only target dependency. If enabling fails and nothing forces colour, that stream's level is off. A bare classic console is detected as 16 colours unless another signal says more.
+
+### Amendment, 2026-11-29: `enable-ansi-support` instead of `anstyle-query`
+
+The decision first named `anstyle-query`, subject to confirming its API. The check found that its call enables the mode on the stdout handle first and stops if that fails, so with stdout redirected a console stderr is never enabled and would be detected as off. That contradicts per-stream detection (0007). `enable-ansi-support` (MSRV 1.71) opens the console itself (`CONOUT$`), which works whatever is redirected, and is equally small. This is the fallback the decision allowed: another small crate, no in-crate `unsafe`.
+
+A terminal that sets `TERM` (mintty, Git Bash) has no console to switch on and interprets escapes itself, so it is not asked.
 
 ## Consequences
 
