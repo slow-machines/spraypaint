@@ -1,0 +1,6 @@
+error: paint! takes no arguments after the template, found `, 1, 2`
+       hint: write each expression inside its braces, as in `{name}`; `{}` filled from an argument list is not supported
+ --> tests/ui/trailing_arguments.rs:4:31
+  |
+4 |     spraypaint::paint!("{} {}", 1, 2);
+  |                               ^^^^^^

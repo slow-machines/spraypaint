@@ -8,6 +8,11 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # The one stable toolchain that Clippy and the compile-fail suite run on.
+  # Both depend on the compiler version: a new release brings new lints and
+  # rewords diagnostics. Raising this is a deliberate commit, made together
+  # with any lint fixes and regenerated `spraypaint/tests/ui/*.stderr` files.
+  PINNED_TOOLCHAIN: "1.99.1"
 
 jobs:
   fmt:
@@ -25,12 +30,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.PINNED_TOOLCHAIN }}
           components: clippy
-      - run: cargo clippy --all -- -D warnings
+      - run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Clippy without the macros feature
         run: cargo clippy -p spraypaint --no-default-features --all-targets -- -D warnings
+
+  ui:
+    name: Compile-fail suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.PINNED_TOOLCHAIN }}
+      # The suite is `#[ignore]`d, so no other job runs it: its expected
+      # output is only right for the pinned toolchain.
+      - run: cargo test -p spraypaint --test ui -- --ignored
 
   test:
     name: Test (${{ matrix.os }} / Rust ${{ matrix.rust }})

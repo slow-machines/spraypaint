@@ -1,0 +1,5 @@
+error: repeated paint! flag `stderr`; a flag is given once
+ --> tests/ui/flag_repeated.rs:4:40
+  |
+4 |     spraypaint::paint!(stderr, inline, stderr, "x");
+  |                                        ^^^^^^

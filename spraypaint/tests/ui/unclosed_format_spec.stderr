@@ -1,0 +1,6 @@
+error: unclosed `{` in paint! template at column 1
+       hint: write `{{` for a literal `{`
+ --> tests/ui/unclosed_format_spec.rs:4:24
+  |
+4 |     spraypaint::paint!("{count:>5");
+  |                        ^^^^^^^^^^^

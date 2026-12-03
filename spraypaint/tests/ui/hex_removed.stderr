@@ -1,0 +1,6 @@
+error: removed style token `hex(#ff8800)` in paint! template at column 2
+       hint: write the colour as `#ff8800`, or as `on_#ff8800` for a background
+ --> tests/ui/hex_removed.rs:4:24
+  |
+4 |     spraypaint::paint!("{hex(#ff8800) x}");
+  |                        ^^^^^^^^^^^^^^^^^^

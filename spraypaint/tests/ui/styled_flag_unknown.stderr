@@ -1,0 +1,5 @@
+error: unknown styled! flag `inline`; expected `stderr`
+ --> tests/ui/styled_flag_unknown.rs:4:33
+  |
+4 |     let _ = spraypaint::styled!(inline, "x");
+  |                                 ^^^^^^

@@ -1,0 +1,6 @@
+error: reserved character `@` at the start of a group in paint! template at column 1
+       hint: groups starting with `@` or `$` are reserved for later versions; write `{{` for a literal `{`
+ --> tests/ui/reserved_at.rs:4:24
+  |
+4 |     spraypaint::paint!("{@warn x}");
+  |                        ^^^^^^^^^^^

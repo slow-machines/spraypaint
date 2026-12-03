@@ -12,6 +12,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI measures line coverage of both crates, the proc-macro code included,
   with `cargo-llvm-cov`, and fails below 80%. Coverage was 97.23% of lines
   when the gate was added, so no tests were needed to reach it (#40).
+- A compile-fail suite (`spraypaint/tests/ui/`, run by `trybuild`) guards
+  every diagnostic of `paint!` and `styled!`: one case and its expected
+  compiler output for each. It is opt-in, because the output depends on the
+  compiler version: `cargo test -p spraypaint --test ui -- --ignored` (#41).
+
+### Changed
+
+- Clippy and the compile-fail suite run in CI on one pinned stable toolchain
+  (1.99.1, set once in `ci.yml`), so a new Rust release cannot turn `main`
+  red through a new lint or a reworded message; raising the pin is a
+  deliberate commit. Clippy now checks every target of the workspace
+  (`--workspace --all-targets`). The test matrix and the MSRV job are
+  unchanged and do not run the suite (#41).
 
 ## [0.4.0] - 2026-12-03
 

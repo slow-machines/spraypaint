@@ -1,0 +1,5 @@
+error: expected `,`
+ --> tests/ui/flag_missing_comma.rs:4:31
+  |
+4 |     spraypaint::paint!(stderr "x");
+  |                               ^^^
