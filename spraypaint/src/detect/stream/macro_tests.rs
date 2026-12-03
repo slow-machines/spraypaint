@@ -40,3 +40,11 @@ fn the_stderr_scope_ends_with_the_macro() {
     paint!(stderr, "");
     assert_eq!(current(), Stream::Stdout);
 }
+
+#[test]
+fn the_stderr_scope_ends_with_an_inline_paint() {
+    paint!(stderr, inline, "");
+    assert_eq!(current(), Stream::Stdout);
+    paint!(inline, stderr, "");
+    assert_eq!(current(), Stream::Stdout);
+}

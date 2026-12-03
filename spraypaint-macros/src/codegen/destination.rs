@@ -1,17 +1,24 @@
 //! Destinations: the code that writes a template's expressions to stdout,
-//! to stderr or into a `String`.
+//! to stderr or into a `String`, as the destination flags say.
 
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::args::PrintMode;
+use crate::args::Flags;
 
-/// The body of a `paint!` expansion that prints `exprs` as `mode` says.
-pub(crate) fn paint(mode: &PrintMode, exprs: &[TokenStream]) -> TokenStream {
-    match mode {
-        PrintMode::Stdout => print_line(exprs),
-        PrintMode::Inline => print_inline(exprs),
-        PrintMode::Stderr => print_err_line(exprs),
+/// The body of a `paint!` expansion that prints `exprs` as `flags` say:
+/// to stderr, inside a stderr scope, with `stderr`; flushed and with no
+/// newline with `inline`.
+pub(crate) fn paint(flags: Flags, exprs: &[TokenStream]) -> TokenStream {
+    let scope = flags.stderr.then(stderr_scope);
+    let print = print_macro(flags);
+    let end = line_end(flags);
+    quote! {
+        {
+            #scope
+            #( #print!("{}", #exprs); )*
+            #end
+        }
     }
 }
 
@@ -37,33 +44,27 @@ fn stderr_scope() -> TokenStream {
     quote! { let __spraypaint_scope = ::spraypaint::__private::stderr_scope(); }
 }
 
-fn print_line(exprs: &[TokenStream]) -> TokenStream {
-    quote! {
-        {
-            use ::std::io::Write as _;
-            #( ::std::print!("{}", #exprs); )*
-            ::std::println!();
-        }
+/// The path of the macro that prints one expression to the stream.
+fn print_macro(flags: Flags) -> TokenStream {
+    if flags.stderr {
+        quote! { ::std::eprint }
+    } else {
+        quote! { ::std::print }
     }
 }
 
-fn print_inline(exprs: &[TokenStream]) -> TokenStream {
-    quote! {
-        {
-            use ::std::io::Write as _;
-            #( ::std::print!("{}", #exprs); )*
-            let _ = ::std::io::stdout().flush();
-        }
+/// The statement after the last expression: a newline, or with `inline` a
+/// flush of the stream.
+fn line_end(flags: Flags) -> TokenStream {
+    match (flags.inline, flags.stderr) {
+        (false, false) => quote! { ::std::println!(); },
+        (false, true) => quote! { ::std::eprintln!(); },
+        (true, false) => flush(&quote! { stdout }),
+        (true, true) => flush(&quote! { stderr }),
     }
 }
 
-fn print_err_line(exprs: &[TokenStream]) -> TokenStream {
-    let scope = stderr_scope();
-    quote! {
-        {
-            #scope
-            #( ::std::eprint!("{}", #exprs); )*
-            ::std::eprintln!();
-        }
-    }
+/// A statement that flushes `stream`, which is `stdout` or `stderr`.
+fn flush(stream: &TokenStream) -> TokenStream {
+    quote! { let _ = ::std::io::Write::flush(&mut ::std::io::#stream()); }
 }

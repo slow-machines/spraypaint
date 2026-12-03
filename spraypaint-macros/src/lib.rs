@@ -30,13 +30,23 @@ use quote::quote;
 
 /// Print styled text to stdout (with trailing newline by default).
 ///
-/// `paint!(stderr, …)` prints to stderr and renders at stderr's colour
-/// level; the other forms render at stdout's.
+/// # Destination flags
+///
+/// Flags come before the template and combine in any order:
+///
+/// - `stderr` prints to stderr and renders at stderr's colour level; without
+///   it the output goes to stdout at stdout's level.
+/// - `inline` ends the output with no newline and flushes the stream.
+///
+/// A flag the macro does not have, or one given twice, is a compile error
+/// that names it. Write failures panic, as with `println!`.
 ///
 /// ```text
-/// paint!("template string")
-/// paint!(inline, "template string")   // no trailing newline
-/// paint!(stderr, "template string")   // stderr + newline
+/// paint!("template string")                  // stdout + newline
+/// paint!(inline, "template string")          // stdout, no newline, flushed
+/// paint!(stderr, "template string")          // stderr + newline
+/// paint!(stderr, inline, "template string")  // stderr, no newline, flushed
+/// paint!(inline, stderr, "template string")  // the same
 ///
 /// paint!("{red.bold Error:} something went wrong");
 /// paint!("Hello {green.italic world}!");
@@ -81,6 +91,8 @@ pub fn paint(input: TokenStream) -> TokenStream {
 ///
 /// The string is rendered at stdout's colour level. For text that will be
 /// written to stderr, `styled!(stderr, …)` renders at stderr's level.
+/// `stderr` is the one flag `styled!` takes: any other, or `stderr` given
+/// twice, is a compile error that names it.
 ///
 /// ```rust,ignore
 /// let msg = styled!("{red.bold Error:} something went wrong");

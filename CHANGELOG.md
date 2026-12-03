@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Destination flags combine in any order: `paint!(stderr, inline, …)` and
+  `paint!(inline, stderr, …)` both write to stderr at stderr's colour level,
+  end with no newline and flush. `styled!` takes `stderr` as before
+  ([#37](https://github.com/slow-machines/spraypaint/issues/37), ADR 0005,
+  ADR 0007).
 - `{{` and `}}` in a template are literal braces, as in `format!`. Inside a
   span a `}` always closes the span, so nested groups still end in `}}`, as
   in `{green.bold {name}}`; a literal `}` is written outside the span
@@ -40,6 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a value that is styled itself, as in `{blue User {name.red()} logged in}`,
   no longer ends the style of the text after it. Nothing is emitted for it
   when the colour level is off or the interpolation is outside every span.
+- A flag a macro does not have, or one given twice, is a compile error that
+  names the flag, as in ``unknown paint! flag `stdout`; expected `inline` or
+  `stderr` `` and ``repeated paint! flag `inline`; a flag is given once``.
+  The error for an unknown flag used to say `mode` for `paint!` and `stream`
+  for `styled!`; a repeated flag used to be reported as a missing template
+  ([#37](https://github.com/slow-machines/spraypaint/issues/37)).
 - One rule decides whether a brace group is a span or an interpolation: a
   group is a span only when a style spec is followed by whitespace and
   content. `{red text}` is a span; `{red}` interpolates the variable `red`.

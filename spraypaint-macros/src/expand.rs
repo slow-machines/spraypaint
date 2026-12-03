@@ -22,7 +22,7 @@ pub(crate) fn styled(input: TokenStream) -> TokenStream {
 fn try_paint(input: TokenStream) -> syn::Result<TokenStream> {
     let args: PaintArgs = syn::parse2(input)?;
     let exprs = template_exprs(&args.template)?;
-    Ok(destination::paint(&args.mode, &exprs))
+    Ok(destination::paint(args.flags, &exprs))
 }
 
 fn try_styled(input: TokenStream) -> syn::Result<TokenStream> {

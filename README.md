@@ -88,6 +88,10 @@ paint!(inline, "{yellow Loading...}");
 // To stderr, at stderr's colour level
 paint!(stderr, "{red.bold FATAL:} unrecoverable error");
 
+// Flags combine, in any order: stderr, no newline
+paint!(stderr, inline, "{yellow Retrying...}");
+paint!(inline, stderr, " {green done}");
+
 // styled! returns a String instead of printing
 let msg = styled!("{red.bold Error:} disk full");
 println!("{msg}");
@@ -96,6 +100,23 @@ println!("{msg}");
 let warning = styled!(stderr, "{yellow.bold Warning:} disk almost full");
 eprintln!("{warning}");
 ```
+
+### Destination flags
+
+Flags come before the template and combine in any order.
+
+| Call | Writes to | Ends with | Colour level |
+|---|---|---|---|
+| `paint!("…")` | stdout | newline | stdout's |
+| `paint!(inline, "…")` | stdout | flush, no newline | stdout's |
+| `paint!(stderr, "…")` | stderr | newline | stderr's |
+| `paint!(stderr, inline, "…")` or `paint!(inline, stderr, "…")` | stderr | flush, no newline | stderr's |
+| `styled!("…")` | the returned `String` | | stdout's |
+| `styled!(stderr, "…")` | the returned `String` | | stderr's |
+
+A flag the macro does not have (`styled!` takes only `stderr`), or one given
+twice, is a compile error that names the flag. Write failures panic, as with
+`println!`.
 
 ### Spans, interpolations and braces
 
@@ -320,8 +341,8 @@ if color_level(Stream::Stderr) == ColorLevel::Off {
 
 A `Display` impl cannot see where its output is going, so a styled value
 formatted with `println!`, `format!` or `.to_string()` renders at **stdout's**
-level. Three routes render at stderr's level: `paint!(stderr, …)`,
-`styled!(stderr, …)` and `.paint_err()`.
+level. Three routes render at stderr's level: `paint!(stderr, …)` (with or
+without `inline`), `styled!(stderr, …)` and `.paint_err()`.
 
 Known limitation: `eprintln!("{}", x.red())` uses stdout's level, not
 stderr's. With stdout piped and stderr on a terminal it prints plain text.

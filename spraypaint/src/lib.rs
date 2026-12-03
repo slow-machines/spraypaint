@@ -14,6 +14,7 @@
 //! paint!("Hello {green.italic world}!");
 //! paint!(inline, "{yellow Loading...}");   // no newline
 //! paint!(stderr, "{red.bold FATAL:} disk full");
+//! paint!(stderr, inline, "{yellow Retrying...}"); // flags combine, in any order
 //!
 //! // Nested spans merge their styles: the `!` is blue again
 //! paint!("{blue Welcome to {bold.underline spraypaint}!}");
