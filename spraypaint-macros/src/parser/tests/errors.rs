@@ -48,22 +48,31 @@ fn a_span_is_empty_whatever_the_separator_or_the_spec() {
 }
 
 #[test]
-fn an_invalid_hex_colour_is_an_error() {
-    let message = error("{red.hex(#zzz) a}");
-    assert!(message.starts_with("invalid hex colour `hex(#zzz)` in paint! template"));
-    let hint = "hint: write three or six hex digits";
-    assert!(message.contains(hint), "{message}");
+fn an_invalid_colour_literal_is_an_error_naming_the_token() {
+    let message = error("{red.#zzz a}");
+    assert!(message.starts_with("invalid hex colour `#zzz` in paint! template"));
+    let message = error("{on_rgb(1, 2) a}");
+    assert!(message.starts_with("invalid rgb colour `on_rgb(1, 2)` in paint!"));
+    let message = error("{xterm(256).bold a}");
+    assert!(message.starts_with("invalid xterm colour `xterm(256)` in paint!"));
 }
 
 #[test]
-fn an_invalid_rgb_colour_is_an_error() {
-    let message = error("{rgb(1,2) a}");
-    assert!(message.starts_with("invalid rgb colour `rgb(1,2)` in paint! template"));
-    assert!(message.contains("hint: write three channels"), "{message}");
+fn a_literal_whose_parenthesis_is_left_open_is_an_error() {
+    let message = error("{rgb(1, 2 a}");
+    assert!(message.starts_with("invalid rgb colour `rgb(1,` in paint! template"));
+    let message = error("{xterm(7 a}");
+    assert!(message.starts_with("invalid xterm colour `xterm(7` in paint!"));
+}
+
+#[test]
+fn the_removed_hex_token_is_an_error() {
+    let message = error("{bold.hex(#ff8800) a}");
+    assert!(message.starts_with("removed style token `hex(#ff8800)` in paint!"));
 }
 
 #[test]
 fn an_error_inside_a_nested_span_is_reported() {
-    let message = error("{red a {hex(#12345) b}}");
-    assert!(message.starts_with("invalid hex colour `hex(#12345)`"));
+    let message = error("{red a {#12345 b}}");
+    assert!(message.starts_with("invalid hex colour `#12345`"));
 }

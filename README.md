@@ -125,6 +125,23 @@ and their `bright_` variants.
 
 **Attributes:** `bold` `dim` `italic` `underline` `blink` `blink_fast` `reverse` `hidden` `strikethrough`
 
+**Colour literals:** `#f80` or `#ff8800` (hex digits), `rgb(255,136,0)` and
+`xterm(208)` (an index into the 256-colour palette). Prefix any of them with
+`on_` for a background: `on_#ff8800`, `on_rgb(10,20,30)`, `on_xterm(17)`.
+Spaces are allowed inside the parentheses.
+
+```rust
+paint!("{#ff8800 orange} {on_#222.bold dark panel}");
+paint!("{rgb(255, 136, 0).on_xterm(17) orange on navy}");
+```
+
+Every literal is checked at compile time. A bad hex digit, a component above
+255 or the wrong number of components is a compile error naming the token:
+```
+error: invalid rgb colour `rgb(256,0,0)` in paint! template
+       hint: write three components from 0 to 255, as in `rgb(255,136,0)` or `on_rgb(255, 136, 0)`
+```
+
 **Invalid tokens produce a compile error:**
 ```
 error: unknown style `blod` in paint! template
@@ -150,6 +167,9 @@ use spraypaint::Colorize;
 // Backgrounds
 "warning".black().on_yellow().paint();
 "danger".white().on_red().paint();
+"panel".on_rgb(10, 20, 30).paint();
+"panel".on_hex(0x0a141e).paint();
+"panel".on_xterm(17).paint();
 
 // Attributes
 "bold".bold().paint();

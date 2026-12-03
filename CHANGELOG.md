@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | No way to print a literal `{` | `{{` prints `{`. |
 | `{{x}}` interpolates the block expression `{x}` | `{{x}}` prints the text `{x}`. Write `{x}`, or `{ {x} }` for the block. |
 | A span left open, as in `"{red text"`, is closed by the end of the template | A compile error. Close the span with `}`. |
+| `{hex(#ff8800) text}` and `{hex(ff8800) text}` | `{#ff8800 text}`. The `#` is required. The old spelling is a compile error that says so. |
+| `{hex(#f80) text}` | `{#f80 text}` |
+| `"x".red().xterm(208)` is a `Styled<Styled<&str>>` that renders red | It is a `Styled<&str>` that renders in the xterm colour, as `.rgb(…)` and `.hex(…)` already behave on a styled value. |
 
 ### Added
 
@@ -26,6 +29,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   span a `}` always closes the span, so nested groups still end in `}}`, as
   in `{green.bold {name}}`; a literal `}` is written outside the span
   ([#33](https://github.com/slow-machines/spraypaint/issues/33), ADR 0005).
+- Colour literal style tokens. `#rgb` and `#rrggbb` set the foreground from
+  hex digits, `rgb(r,g,b)` from three components and `xterm(n)` from the
+  256-colour palette; each after `on_` sets the background, as in
+  `{bold.#ff8800.on_xterm(17) text}`. Spaces are allowed inside the
+  parentheses: `{rgb(255, 136, 0) text}`. Every literal is checked when the
+  template is compiled: a bad hex digit, a component above 255 or the wrong
+  number of components is a compile error that names the token
+  ([#35](https://github.com/slow-machines/spraypaint/issues/35), ADR 0005).
+- `Style::xterm`, `Style::on_xterm` (both `const`), `Styled::xterm`,
+  `Styled::on_xterm` and `Colorize::on_xterm`, beside the `rgb` and `hex`
+  builders. The `xterm(n)` and `on_xterm(n)` style tokens expand to them.
 
 ### Changed
 
@@ -46,6 +60,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it stood in 0.3, so each grammar change of 0.4 lands against a tested
   baseline. What `paint!` and `styled!` accept and generate is unchanged
   ([#32](https://github.com/slow-machines/spraypaint/issues/32)).
+
+- `.xterm(n)` on a value that is already styled updates its style in place
+  and returns the same `Styled<T>`. It used to wrap the value a second time,
+  and the inner colour won
+  ([#35](https://github.com/slow-machines/spraypaint/issues/35)).
+
+### Removed
+
+- The `hex(…)` style token. Write `#ff8800` in its place; a template that
+  still uses `hex(…)` is a compile error that says what to write
+  ([#35](https://github.com/slow-machines/spraypaint/issues/35)).
 
 ### Fixed
 

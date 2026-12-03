@@ -8,7 +8,7 @@
 //! - `scan`: brace groups, and whether a group is a span or an interpolation.
 //! - `interpolation`: the expression inside an interpolation.
 //! - `style`: style specs and the style tokens they are made of.
-//! - `color`: colour literal tokens.
+//! - `color`: colour literal tokens, such as `#ff8800` and `on_rgb(1,2,3)`.
 //! - `tokens`: the table of named style tokens.
 
 mod color;
@@ -54,10 +54,18 @@ pub(crate) struct Interpolation {
 pub(crate) enum StyleToken {
     /// A token from the style token table, such as `red` or `bold`.
     Named(&'static str),
-    /// `rgb(r,g,b)`.
+    /// `rgb(r,g,b)`: a foreground.
     Rgb(u8, u8, u8),
-    /// `hex(#rrggbb)`, as `0xRRGGBB`.
+    /// `on_rgb(r,g,b)`: a background.
+    OnRgb(u8, u8, u8),
+    /// `#rgb` or `#rrggbb`: a foreground, as `0xRRGGBB`.
     Hex(u32),
+    /// `on_#rgb` or `on_#rrggbb`: a background, as `0xRRGGBB`.
+    OnHex(u32),
+    /// `xterm(n)`: a foreground from the 256-colour palette.
+    Xterm(u8),
+    /// `on_xterm(n)`: a background from the 256-colour palette.
+    OnXterm(u8),
 }
 
 /// The tree of `template`, or the first error in it.

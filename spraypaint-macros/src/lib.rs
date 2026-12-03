@@ -58,6 +58,18 @@ use quote::quote;
 /// - Parentheses force an interpolation: `{(red + 1)}`.
 /// - `{{` and `}}` are literal braces. Inside a span a `}` always closes the
 ///   span, so a literal `}` is written outside it.
+///
+/// # Style tokens
+///
+/// - Named colours (`red`, `bright_blue`), backgrounds (`on_red`) and
+///   attributes (`bold`, `underline`): the method names of `Style`.
+/// - Colour literals: `#rgb` and `#rrggbb`, `rgb(r,g,b)` and `xterm(n)` set
+///   the foreground; each after `on_` sets the background, as in
+///   `{bold.#ff8800.on_xterm(17) text}`. Spaces are allowed inside the
+///   parentheses: `{rgb(255, 136, 0) text}`.
+/// - Every literal is checked at compile time: a bad hex digit, a component
+///   above 255 or the wrong number of components is a compile error that
+///   names the token.
 #[proc_macro]
 pub fn paint(input: TokenStream) -> TokenStream {
     expand::paint(input.into()).into()

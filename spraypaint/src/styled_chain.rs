@@ -61,4 +61,14 @@ impl<T: fmt::Display> Styled<T> {
         self.style = self.style.on_hex(rgb);
         self
     }
+    /// Foreground from the xterm 256-colour palette.
+    pub fn xterm(mut self, index: u8) -> Self {
+        self.style = self.style.xterm(index);
+        self
+    }
+    /// Background from the xterm 256-colour palette.
+    pub fn on_xterm(mut self, index: u8) -> Self {
+        self.style = self.style.on_xterm(index);
+        self
+    }
 }
