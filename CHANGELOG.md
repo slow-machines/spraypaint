@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Documentation pass
+  ([#43](https://github.com/slow-machines/spraypaint/issues/43)). No public
+  item changes.
+  - The crate-root documentation is now the full guide: quick start, the
+    template grammar reference, the six-step detection precedence table,
+    overrides, downgrading, Windows behaviour, the compatibility policy
+    (with what `cargo-semver-checks` does and does not cover) and the known
+    limitations. It lives in `spraypaint/docs/guide/*.md`, which ship in the
+    packaged crate, and every code block in it runs as a doc-test.
+  - Every public item has a runnable example: each `Color` constant, every
+    style token method on `Colorize`, `Styled`, `Style` and `Gradient`, the
+    `rgb`, `hex` and `xterm` builders, the `From` conversions, `ColorLevel`,
+    `Stream`, the `prelude`, and `paint!` and `styled!` as re-exported by
+    `spraypaint`. The examples that assert escape sequences pin the level
+    with `with_color_level`.
+  - The README is trimmed to the pitch, the quick start, a one-screen
+    grammar summary and links to the guide on docs.rs. It is still compiled
+    as a doc-test.
+  - `examples/paint_macro.rs` is split into one small function per part of
+    the grammar and now covers colour literals, format specs, literal
+    braces and combined flags.
+  - CI builds everything under `examples/` in the test job.
+
 ## [0.4.0] - 2026-12-03
 
 ### Migrating from 0.3

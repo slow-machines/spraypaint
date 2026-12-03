@@ -51,6 +51,12 @@ use super::{AnsiColor, Color};
 
 impl From<AnsiColor> for Color {
     /// One of the sixteen ANSI colours.
+    ///
+    /// ```
+    /// use spraypaint::{AnsiColor, Color};
+    ///
+    /// assert_eq!(Color::from(AnsiColor::Green), Color::GREEN);
+    /// ```
     fn from(color: AnsiColor) -> Self {
         Color::Ansi(color)
     }
@@ -58,6 +64,13 @@ impl From<AnsiColor> for Color {
 
 impl From<(u8, u8, u8)> for Color {
     /// A 24-bit colour from `(red, green, blue)`.
+    ///
+    /// ```
+    /// use spraypaint::Color;
+    ///
+    /// let orange: Color = (255, 136, 0).into();
+    /// assert_eq!(orange, Color::rgb(255, 136, 0));
+    /// ```
     fn from((r, g, b): (u8, u8, u8)) -> Self {
         Color::Rgb(r, g, b)
     }

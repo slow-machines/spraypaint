@@ -50,6 +50,8 @@ jobs:
       - run: cargo test --all
       - name: Test without the macros feature
         run: cargo test -p spraypaint --no-default-features
+      - name: Build the examples
+        run: cargo build --workspace --examples
 
   msrv:
     name: MSRV (Rust 1.85)

@@ -12,6 +12,13 @@
 //! release. Only the macros as re-exported by `spraypaint` are covered by
 //! semantic versioning.
 //!
+//! # Examples
+//!
+//! The examples on this page are not compiled: this crate does not depend on
+//! `spraypaint`, which its macros expand to. The runnable examples, and the
+//! guide to the template grammar, are in the `spraypaint` documentation, on
+//! `spraypaint::paint!`, `spraypaint::styled!` and the crate root.
+//!
 //! # Known limitation
 //!
 //! The macros expand to `::spraypaint::…` paths. Renaming the dependency in
@@ -29,6 +36,8 @@ use proc_macro::TokenStream;
 use quote::quote;
 
 /// Print styled text to stdout (with trailing newline by default).
+///
+/// Use it as `spraypaint::paint!`, whose documentation has runnable examples.
 ///
 /// # Destination flags
 ///
@@ -127,6 +136,9 @@ pub fn paint(input: TokenStream) -> TokenStream {
 }
 
 /// Return an owned `String` with ANSI styling applied (does not print).
+///
+/// Use it as `spraypaint::styled!`, whose documentation has runnable
+/// examples.
 ///
 /// The string is rendered at stdout's colour level. For text that will be
 /// written to stderr, `styled!(stderr, …)` renders at stderr's level.
