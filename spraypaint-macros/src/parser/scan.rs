@@ -9,7 +9,7 @@
 //!   the content. Every other group is an interpolation.
 
 use super::cursor::Cursor;
-use super::{Node, SpanNode, TemplateError, interpolation, style};
+use super::{Interpolation, Node, SpanNode, TemplateError, diagnose, interpolation, style};
 
 /// The nodes of one sequence, with the text read since the last group.
 #[derive(Default)]
@@ -49,7 +49,7 @@ pub(super) fn sequence(cursor: &mut Cursor, nested: bool) -> Result<Vec<Node>, T
             '{' => sequence.push(group(cursor)?),
             '}' if nested => return Ok(sequence.finish()),
             '}' if cursor.eat('}') => sequence.text.push('}'),
-            '}' => return Err(TemplateError::unmatched()),
+            '}' => return Err(TemplateError::unmatched().at(cursor.offset() - 1)),
             c => sequence.text.push(c),
         }
     }
@@ -59,12 +59,26 @@ pub(super) fn sequence(cursor: &mut Cursor, nested: bool) -> Result<Vec<Node>, T
     Ok(sequence.finish())
 }
 
-/// Parses the group whose `{` has been read.
+/// Parses the group whose `{` has been read. An error with no place of its
+/// own is placed at that `{`.
 fn group(cursor: &mut Cursor) -> Result<Node, TemplateError> {
-    match span_spec(cursor.rest()) {
+    let opening_brace = cursor.offset() - 1;
+    let node = match span_spec(cursor.rest()) {
         Some(spec) => span(cursor, spec).map(Node::Span),
-        None => interpolation::parse(cursor).map(Node::Interpolation),
-    }
+        None => checked_interpolation(cursor).map(Node::Interpolation),
+    };
+    node.map_err(|error| error.at(opening_brace))
+}
+
+/// Parses the interpolation whose `{` has been read, unless the group is a
+/// mistake that has an error of its own (`diagnose`).
+fn checked_interpolation(cursor: &mut Cursor) -> Result<Interpolation, TemplateError> {
+    let (start, rest) = (cursor.offset(), cursor.rest());
+    diagnose::opening(rest)?;
+    let interpolation = interpolation::parse(cursor)?;
+    let checked = diagnose::span_like(rest, &interpolation.expr);
+    checked.map_err(|error| error.within(start))?;
+    Ok(interpolation)
 }
 
 /// The style spec that opens the group starting at `rest`, when the group
@@ -78,7 +92,8 @@ fn span_spec(rest: &str) -> Option<&str> {
 /// Parses the span that opens with `spec`: one separator, then content up
 /// to the closing `}`.
 fn span(cursor: &mut Cursor, spec: &str) -> Result<SpanNode, TemplateError> {
-    let styles = style::parse_spec(spec)?;
+    let start = cursor.offset();
+    let styles = style::parse_spec(spec).map_err(|error| error.within(start))?;
     cursor.skip(spec.len());
     cursor.bump();
     let content = sequence(cursor, true)?;

@@ -46,6 +46,7 @@ impl Parse for PaintArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let flags = parse_flags(input, &PAINT)?;
         let template = input.parse()?;
+        no_trailing_arguments(input, "paint!")?;
         Ok(PaintArgs { flags, template })
     }
 }
@@ -62,6 +63,7 @@ impl Parse for StyledArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let stderr = parse_flags(input, &STYLED)?.stderr;
         let template = input.parse()?;
+        no_trailing_arguments(input, "styled!")?;
         Ok(StyledArgs { stderr, template })
     }
 }
@@ -96,4 +98,19 @@ fn checked(ident: &Ident, given: &[&str], accepts: &Accepts) -> syn::Result<&'st
         return Err(syn::Error::new(ident.span(), message));
     }
     Ok(flag)
+}
+
+/// Rejects anything after the template of the macro `name`: a template
+/// takes its values inline, not from trailing arguments as `format!` does.
+fn no_trailing_arguments(input: ParseStream, name: &str) -> syn::Result<()> {
+    let rest: proc_macro2::TokenStream = input.parse()?;
+    if rest.is_empty() {
+        return Ok(());
+    }
+    let message = format!(
+        "{name} takes no arguments after the template, found `{rest}`\n\
+         hint: write each expression inside its braces, as in `{{name}}`; \
+         `{{}}` filled from an argument list is not supported"
+    );
+    Err(syn::Error::new_spanned(rest, message))
 }

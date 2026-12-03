@@ -2,6 +2,7 @@
 //! produces. No macro is expanded here.
 
 mod color;
+mod diagnostics;
 mod errors;
 mod escapes;
 mod format_specs;
@@ -10,7 +11,9 @@ mod nesting;
 mod rule;
 mod spans;
 mod style;
+mod suggest;
 mod text;
+mod tokens;
 
 use super::{Interpolation, Node, SpanNode, parse_template};
 

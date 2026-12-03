@@ -14,6 +14,11 @@ impl<'a> Cursor<'a> {
         }
     }
 
+    /// How many bytes of the template have been read.
+    pub(super) fn offset(&self) -> usize {
+        self.offset
+    }
+
     /// The text not yet read.
     pub(super) fn rest(&self) -> &'a str {
         &self.template[self.offset..]

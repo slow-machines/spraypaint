@@ -76,6 +76,9 @@ use quote::quote;
 ///   goes in parentheses: `{(|x: u8| x)(1):>3}`.
 /// - `{{` and `}}` are literal braces. Inside a span a `}` always closes the
 ///   span, so a literal `}` is written outside it.
+/// - There are no arguments after the template: `{}` is a compile error, and
+///   so is `paint!("{} {}", a, b)`. Write each expression inside its braces.
+/// - A group starting with `@` or `$` is a compile error: both are reserved.
 ///
 /// # Nested spans
 ///
@@ -90,6 +93,34 @@ use quote::quote;
 /// emitted again, so a value that is styled itself, as in
 /// `{blue User {name.red()} has logged in}`, does not end the style of the
 /// text after it.
+///
+/// # Style tokens
+///
+/// - Named colours (`red`, `bright_blue`), backgrounds (`on_red`) and
+///   attributes (`bold`, `underline`): the method names of `Style`.
+/// - Colour literals: `#rgb` and `#rrggbb`, `rgb(r,g,b)` and `xterm(n)` set
+///   the foreground; each after `on_` sets the background, as in
+///   `{bold.#ff8800.on_xterm(17) text}`. Spaces are allowed inside the
+///   parentheses: `{rgb(255, 136, 0) text}`.
+/// - Every literal is checked at compile time: a bad hex digit, a component
+///   above 255 or the wrong number of components is a compile error that
+///   names the token.
+///
+/// # Diagnostics
+///
+/// A mistake in a template is a compile error on the template that names
+/// the offending token and its column, counted in characters from 1:
+///
+/// ```text
+/// error: unknown style token `blod` in paint! template at column 2
+///        hint: did you mean `bold`?
+/// ```
+///
+/// The hints that follow list the families of style token. A group written
+/// as a span whose first word is not a style spec, such as `{blod text}`,
+/// gets this error instead of a Rust parse error. The compiler underlines
+/// the whole template: on stable Rust a macro cannot point inside a string
+/// literal.
 #[proc_macro]
 pub fn paint(input: TokenStream) -> TokenStream {
     expand::paint(input.into()).into()

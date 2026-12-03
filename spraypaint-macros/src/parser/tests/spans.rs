@@ -34,8 +34,10 @@ fn a_span_may_hold_nothing_but_whitespace() {
 
 #[test]
 fn colour_literals_are_style_tokens() {
-    let nodes = parse("{rgb(1,2,3).hex(#ff8800) x}");
-    assert_eq!(nodes, [span("rgb(1,2,3).hex(#ff8800)", vec![text("x")])]);
+    let nodes = parse("{rgb(1,2,3).#ff8800 x}");
+    assert_eq!(nodes, [span("rgb(1,2,3).#ff8800", vec![text("x")])]);
+    let nodes = parse("{on_rgb(1, 2, 3).xterm( 7 )  x}");
+    assert_eq!(nodes, [span("on_rgb(1,2,3).xterm(7)", vec![text(" x")])]);
 }
 
 #[test]

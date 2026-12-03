@@ -32,3 +32,18 @@ fn a_hex_token_passes_its_value_as_a_u32() {
     let chain = method_chain(&[StyleToken::Hex(0xff_8800)]);
     assert_eq!(text_of(&chain), ". hex (16746496u32)");
 }
+
+#[test]
+fn background_literals_call_the_on_methods() {
+    let rgb = method_chain(&[StyleToken::OnRgb(1, 2, 3)]);
+    assert_eq!(text_of(&rgb), ". on_rgb (1u8 , 2u8 , 3u8)");
+    let hex = method_chain(&[StyleToken::OnHex(0xff_8800)]);
+    assert_eq!(text_of(&hex), ". on_hex (16746496u32)");
+}
+
+#[test]
+fn xterm_tokens_pass_their_palette_index() {
+    let tokens = [StyleToken::Xterm(208), StyleToken::OnXterm(17)];
+    let chain = method_chain(&tokens);
+    assert_eq!(text_of(&chain), ". xterm (208u8) . on_xterm (17u8)");
+}

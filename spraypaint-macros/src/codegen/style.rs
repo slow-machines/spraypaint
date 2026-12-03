@@ -1,4 +1,4 @@
-//! Style tokens as method calls on the span's content.
+//! Style tokens as builder calls on a `Style`.
 
 use proc_macro2::TokenStream;
 use quote::{format_ident, quote};
@@ -20,6 +20,10 @@ fn call(token: &StyleToken) -> TokenStream {
             quote! { .#method() }
         }
         StyleToken::Rgb(r, g, b) => quote! { .rgb(#r, #g, #b) },
+        StyleToken::OnRgb(r, g, b) => quote! { .on_rgb(#r, #g, #b) },
         StyleToken::Hex(value) => quote! { .hex(#value) },
+        StyleToken::OnHex(value) => quote! { .on_hex(#value) },
+        StyleToken::Xterm(index) => quote! { .xterm(#index) },
+        StyleToken::OnXterm(index) => quote! { .on_xterm(#index) },
     }
 }
