@@ -19,6 +19,14 @@ use crate::style::Style;
 /// terminal, the text arrives on stderr plain. To render at stderr's level,
 /// use [`paint_err`](Styled::paint_err), `paint!(stderr, …)` or
 /// `styled!(stderr, …)`.
+///
+/// # Nesting
+///
+/// A styled value does not scan what it wraps, and it ends with a full
+/// reset. So `format!("{}", inner.red()).blue()` loses the blue after
+/// `inner`. To nest styles, write a template: `paint!` and `styled!` merge
+/// the styles of nested spans at compile time, as in
+/// `styled!("{blue before {red {inner}} after}")`.
 #[must_use = "Styled does nothing until it is displayed or painted"]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Styled<T> {

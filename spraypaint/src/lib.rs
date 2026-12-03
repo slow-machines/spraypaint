@@ -15,6 +15,9 @@
 //! paint!(inline, "{yellow Loading...}");   // no newline
 //! paint!(stderr, "{red.bold FATAL:} disk full");
 //!
+//! // Nested spans merge their styles: the `!` is blue again
+//! paint!("{blue Welcome to {bold.underline spraypaint}!}");
+//!
 //! // A group without space-separated content interpolates a value, even one
 //! // named like a style token; `{{` and `}}` are literal braces
 //! let red = 255_u8;
@@ -106,6 +109,8 @@ pub(crate) mod color;
 pub(crate) mod detect;
 pub(crate) mod ext;
 pub(crate) mod gradient;
+#[cfg(feature = "macros")]
+pub(crate) mod run;
 pub(crate) mod style;
 pub(crate) mod utils;
 
@@ -151,7 +156,9 @@ pub mod __private {
     #[cfg(feature = "macros")]
     pub use crate::detect::stream::stderr_scope;
     #[cfg(feature = "macros")]
-    pub use crate::ext::Colorize;
+    pub use crate::run::{Close, Open};
+    #[cfg(feature = "macros")]
+    pub use crate::style::Style;
     pub use crate::table::STYLE_TOKENS;
 }
 

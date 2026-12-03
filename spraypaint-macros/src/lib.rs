@@ -40,7 +40,7 @@ use quote::quote;
 ///
 /// paint!("{red.bold Error:} something went wrong");
 /// paint!("Hello {green.italic world}!");
-/// paint!("{blue Welcome to {bold.underline spraypaint}}");
+/// paint!("{blue Welcome to {bold.underline spraypaint}!}");
 ///
 /// let name = "world";
 /// paint!("Hello {green.bold {name}}!");
@@ -58,6 +58,20 @@ use quote::quote;
 /// - Parentheses force an interpolation: `{(red + 1)}`.
 /// - `{{` and `}}` are literal braces. Inside a span a `}` always closes the
 ///   span, so a literal `}` is written outside it.
+///
+/// # Nested spans
+///
+/// A span inside a span adds to the style around it: an inner foreground or
+/// background replaces the outer one, and attributes accumulate. In
+/// `{blue Welcome to {bold.underline spraypaint}!}` the name is blue, bold
+/// and underlined, and the `!` after it is blue again.
+///
+/// The spans are flattened at compile time into sibling runs, each with the
+/// merged style of the spans around it and each written straight to the
+/// destination. After an interpolation inside a span the span's style is
+/// emitted again, so a value that is styled itself, as in
+/// `{blue User {name.red()} has logged in}`, does not end the style of the
+/// text after it.
 #[proc_macro]
 pub fn paint(input: TokenStream) -> TokenStream {
     expand::paint(input.into()).into()

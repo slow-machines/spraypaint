@@ -29,6 +29,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Nested spans flatten at compile time. `paint!` and `styled!` turn a
+  template into sibling runs, each with the merged style of the spans around
+  it: an inner foreground or background overrides the outer one and
+  attributes accumulate. Each run is written straight to the destination, so
+  no `String` is built per span, and the bytes a nested template renders to
+  change: more, shorter runs
+  ([#36](https://github.com/slow-machines/spraypaint/issues/36), ADR 0006).
+- After an interpolation inside a span the span's style is emitted again, so
+  a value that is styled itself, as in `{blue User {name.red()} logged in}`,
+  no longer ends the style of the text after it. Nothing is emitted for it
+  when the colour level is off or the interpolation is outside every span.
 - One rule decides whether a brace group is a span or an interpolation: a
   group is a span only when a style spec is followed by whitespace and
   content. `{red text}` is a span; `{red}` interpolates the variable `red`.
@@ -49,6 +60,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Text after a nested span keeps the outer style. In
+  `{blue Welcome to {bold.underline spraypaint}!}` the trailing `!` was
+  unstyled, because the inner span's reset ended the outer style too
+  ([#36](https://github.com/slow-machines/spraypaint/issues/36)).
 - A malformed `rgb(...)` style token, such as `{rgb(1,2) text}` or a channel
   above 255, is reported as `invalid rgb colour` on the template. The macro
   used to panic instead, with a message about an invalid identifier.

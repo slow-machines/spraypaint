@@ -116,6 +116,39 @@ eprintln!("{warning}");
   literal `}` has to sit outside the span: `{red a}}}` prints a red `a` and
   then an unstyled `}`.
 
+### Nested spans
+
+A span inside a span adds to the style around it: an inner foreground or
+background replaces the outer one, and attributes accumulate. When the inner
+span ends, the outer style is still in effect:
+
+```rust
+// "Welcome to " and "!" are blue; "spraypaint" is blue, bold and underlined
+paint!("{blue Welcome to {bold.underline spraypaint}!}");
+
+// "b" is blue on white, bold and italic; "a" and "c" are red on white and bold
+paint!("{red.on_white.bold a{blue.italic b}c}");
+```
+
+The macro works this out at compile time. It flattens the spans into sibling
+runs, each with the merged style of the spans around it, and writes each run
+straight to the destination, with no intermediate `String` per span.
+
+An interpolated value may be styled already, and a styled value ends with a
+full reset. So after every interpolation inside a span the macro emits the
+span's style again:
+
+```rust
+let name = "Ferris";
+// " has logged in" is still blue
+paint!("{blue User {name.red()} has logged in}");
+```
+
+This holds inside a template only. Outside one,
+`format!("{}", inner.red()).blue()` loses the blue after `inner`, because a
+styled value does not scan what it wraps. Use `paint!` or `styled!` to nest
+styles.
+
 ### Recognized style tokens
 
 **Colors:** `black` `red` `green` `yellow` `blue` `magenta` `cyan` `white`
