@@ -18,16 +18,12 @@
 //! `Cargo.toml` (`paint = { package = "spraypaint", … }`) therefore breaks
 //! them: the expansion cannot find the crate under its new name.
 
+mod args;
 mod codegen;
 mod expand;
+mod parser;
 #[cfg(test)]
-mod expansion_guard;
-mod hex;
-mod input;
-#[cfg(test)]
-mod stream_scope;
-mod template;
-mod tokens;
+mod tests;
 
 use proc_macro::TokenStream;
 use quote::quote;
@@ -78,6 +74,6 @@ pub fn styled(input: TokenStream) -> TokenStream {
 #[doc(hidden)]
 #[proc_macro]
 pub fn __style_tokens(_input: TokenStream) -> TokenStream {
-    let tokens = tokens::STYLE_TOKENS;
+    let tokens = parser::STYLE_TOKENS;
     quote! { [ #( #tokens ),* ] }.into()
 }

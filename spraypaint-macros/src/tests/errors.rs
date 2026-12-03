@@ -1,0 +1,53 @@
+//! A template the parser rejects expands to a `compile_error!`.
+
+use quote::quote;
+
+use crate::expand;
+
+fn expansion(template: &str) -> String {
+    expand::styled(quote! { #template }).to_string()
+}
+
+#[test]
+fn valid_hex_expands_to_the_u32_form() {
+    let text = expansion("{hex(#ff8800) a}");
+    assert!(!text.contains("compile_error"), "{text}");
+    assert!(text.contains(". hex (16746496u32)"), "{text}");
+    assert!(!text.contains("ff8800"), "{text}");
+}
+
+#[test]
+fn invalid_hex_is_a_compile_error() {
+    let bad = [
+        "{hex(#zzz) a}",
+        "{hex(#12345) a}",
+        "{red.hex(#ééé) a}",
+        "{hex(#fff a}",
+        "{hex() a}",
+    ];
+    for template in bad {
+        let text = expansion(template);
+        assert!(text.contains("compile_error"), "{template}: {text}");
+        assert!(text.contains("invalid hex colour"), "{template}: {text}");
+    }
+}
+
+#[test]
+fn invalid_rgb_is_a_compile_error() {
+    let text = expansion("{rgb(1,2) a}");
+    assert!(text.contains("compile_error"), "{text}");
+    assert!(text.contains("invalid rgb colour"), "{text}");
+}
+
+#[test]
+fn an_unclosed_group_is_a_compile_error() {
+    let text = expand::paint(quote! { "{name" }).to_string();
+    assert!(text.contains("compile_error"), "{text}");
+    assert!(text.contains("unclosed `{` in paint! template"), "{text}");
+}
+
+#[test]
+fn a_parser_error_replaces_the_whole_expansion() {
+    let text = expansion("{hex(#zzz) a}");
+    assert!(!text.contains("__buf"), "{text}");
+}

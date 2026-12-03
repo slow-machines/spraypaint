@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The macro crate is split into a template parser and a code generator. The
+  parser turns a template into a tree of text, spans and interpolations with
+  no macro expansion involved, and unit tests on that tree pin the grammar as
+  it stood in 0.3, so each grammar change of 0.4 lands against a tested
+  baseline. What `paint!` and `styled!` accept and generate is unchanged
+  ([#32](https://github.com/slow-machines/spraypaint/issues/32)).
+
+### Fixed
+
+- A malformed `rgb(...)` style token, such as `{rgb(1,2) text}` or a channel
+  above 255, is reported as `invalid rgb colour` on the template. The macro
+  used to panic instead, with a message about an invalid identifier.
+
 ## [0.3.0] - 2026-11-29
 
 ### Migrating from 0.2

@@ -1,12 +1,16 @@
-//! Parsing of the `paint!` and `styled!` argument lists.
+//! Macro arguments: what comes before the template in a `paint!` or
+//! `styled!` call, and so where the output goes.
 
-use proc_macro2::Span;
+#[cfg(test)]
+mod tests;
+
 use syn::{
     Ident, LitStr, Token,
     parse::{Parse, ParseStream},
 };
 
 /// Where `paint!` writes, and whether it ends the line.
+#[derive(Debug, PartialEq, Eq)]
 pub(crate) enum PrintMode {
     Stdout,
     Inline,
@@ -14,25 +18,20 @@ pub(crate) enum PrintMode {
 }
 
 /// The arguments of one `paint!` call: an optional mode, then the template.
-pub(crate) struct PaintInput {
+pub(crate) struct PaintArgs {
     pub(crate) mode: PrintMode,
-    pub(crate) template: String,
-    pub(crate) template_span: Span,
+    pub(crate) template: LitStr,
 }
 
-impl Parse for PaintInput {
+impl Parse for PaintArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let mode = if input.peek(Ident) {
             parse_mode(input)?
         } else {
             PrintMode::Stdout
         };
-        let lit: LitStr = input.parse()?;
-        Ok(PaintInput {
-            mode,
-            template: lit.value(),
-            template_span: lit.span(),
-        })
+        let template = input.parse()?;
+        Ok(PaintArgs { mode, template })
     }
 }
 
@@ -52,25 +51,20 @@ fn parse_mode(input: ParseStream) -> syn::Result<PrintMode> {
 
 /// The arguments of one `styled!` call: an optional `stderr,`, then the
 /// template.
-pub(crate) struct StyledInput {
+pub(crate) struct StyledArgs {
     /// Whether the string is rendered for stderr.
     pub(crate) stderr: bool,
-    pub(crate) template: String,
-    pub(crate) template_span: Span,
+    pub(crate) template: LitStr,
 }
 
-impl Parse for StyledInput {
+impl Parse for StyledArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
         let stderr = input.peek(Ident);
         if stderr {
             parse_stderr(input)?;
         }
-        let lit: LitStr = input.parse()?;
-        Ok(StyledInput {
-            stderr,
-            template: lit.value(),
-            template_span: lit.span(),
-        })
+        let template = input.parse()?;
+        Ok(StyledArgs { stderr, template })
     }
 }
 

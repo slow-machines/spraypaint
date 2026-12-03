@@ -1,86 +1,51 @@
-//! Code generation: turns parsed template parts into expressions.
+//! Code generator: turns a parsed template into expressions, and the
+//! expressions into the body of a macro expansion.
+//!
+//! Generated code names the `spraypaint` crate only through
+//! `::spraypaint::__private` (ADR 0008). Each concern has its own file:
+//!
+//! - this file: one expression per node, and how a span wraps its content.
+//! - `interpolation`: the expression for an interpolation.
+//! - `style`: the method calls for a span's style tokens.
+//! - `destination`: writing the expressions to stdout, stderr or a `String`.
 
-use proc_macro2::Span;
+pub(crate) mod destination;
+mod interpolation;
+mod style;
+
+#[cfg(test)]
+mod tests;
+
+use proc_macro2::TokenStream;
 use quote::quote;
 
-use crate::hex::{hex_token_value, invalid_hex_message};
-use crate::template::Part;
+use crate::parser::{Node, SpanNode};
 
-pub(crate) fn parts_to_exprs(parts: &[Part]) -> Vec<proc_macro2::TokenStream> {
-    parts.iter().map(part_to_expr).collect()
+/// One `Display` expression per node, in order.
+pub(crate) fn exprs(nodes: &[Node]) -> Vec<TokenStream> {
+    nodes.iter().map(expr).collect()
 }
 
-fn part_to_expr(part: &Part) -> proc_macro2::TokenStream {
-    match part {
-        Part::Literal(s) => {
-            quote! { #s }
-        }
-
-        Part::Expr(e) => {
-            let tokens: proc_macro2::TokenStream = match e.parse() {
-                Ok(t) => t,
-                Err(lex_err) => {
-                    let msg =
-                        format!("invalid expression `{e}` in paint!/styled! template: {lex_err}");
-                    return quote! { { compile_error!(#msg); "" } };
-                }
-            };
-            quote! { &::std::format!("{}", #tokens) }
-        }
-
-        Part::Styled { styles, inner } => {
-            let inner_exprs = parts_to_exprs(inner);
-            let method_chain = build_method_chain(styles);
-
-            quote! {
-                {
-                    use ::std::fmt::Write as _;
-                    use ::spraypaint::__private::Colorize as _;
-                    let mut __inner = ::std::string::String::new();
-                    #( ::std::write!(__inner, "{}", #inner_exprs)
-                        .expect("fmt::Write to String is infallible"); )*
-                    __inner #method_chain
-                }
-            }
-        }
+fn expr(node: &Node) -> TokenStream {
+    match node {
+        Node::Text(text) => quote! { #text },
+        Node::Interpolation(interpolation) => interpolation::expr(interpolation),
+        Node::Span(span) => span_expr(span),
     }
 }
 
-/// Produces `.red().bold().italic()` etc.
-fn build_method_chain(styles: &[String]) -> proc_macro2::TokenStream {
-    let calls = styles.iter().map(|style| style_call(style));
-    quote! { #( #calls )* }
-}
-
-/// The method call for one style token.
-fn style_call(style: &str) -> proc_macro2::TokenStream {
-    if let Some(call) = rgb_call(style).or_else(|| hex_call(style)) {
-        return call;
-    }
-    let ident = proc_macro2::Ident::new(style, Span::call_site());
-    quote! { .#ident() }
-}
-
-/// `.rgb(r, g, b)` for an `rgb(r,g,b)` token with three `u8` channels.
-fn rgb_call(style: &str) -> Option<proc_macro2::TokenStream> {
-    let inner = style.strip_prefix("rgb(")?.strip_suffix(')')?;
-    let channels = inner.split(',').map(|c| c.trim().parse::<u8>().ok());
-    let channels: Vec<u8> = channels.collect::<Option<_>>()?;
-    let [r, g, b] = channels[..] else {
-        return None;
-    };
-    Some(quote! { .rgb(#r, #g, #b) })
-}
-
-/// `.hex(0xRRGGBB)` for a `hex(...)` token. The digits are parsed here, at
-/// compile time, so the generated call takes a `u32` and cannot fail.
-fn hex_call(style: &str) -> Option<proc_macro2::TokenStream> {
-    Some(match hex_token_value(style)? {
-        Some(value) => quote! { .hex(#value) },
-        // Unreachable: `tokens::parse_style_spec` rejects these first.
-        None => {
-            let msg = invalid_hex_message(style);
-            quote! { .hex({ compile_error!(#msg); 0u32 }) }
+/// A span collects its content into a `String` and styles that.
+fn span_expr(span: &SpanNode) -> TokenStream {
+    let content = exprs(&span.content);
+    let method_chain = style::method_chain(&span.styles);
+    quote! {
+        {
+            use ::std::fmt::Write as _;
+            use ::spraypaint::__private::Colorize as _;
+            let mut __inner = ::std::string::String::new();
+            #( ::std::write!(__inner, "{}", #content)
+                .expect("fmt::Write to String is infallible"); )*
+            __inner #method_chain
         }
-    })
+    }
 }
