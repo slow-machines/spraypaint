@@ -49,6 +49,19 @@ pub(crate) const STYLE_TOKENS: [&str; 41] = [
     "strikethrough",
 ];
 
+/// The colours with no prefix: the tokens that have a `bright_` variant.
+pub(super) fn base_colors() -> impl Iterator<Item = &'static str> {
+    let has_bright = |name: &&str| named(&format!("bright_{name}")).is_some();
+    STYLE_TOKENS.iter().copied().filter(has_bright)
+}
+
+/// The attributes: the tokens that are neither a colour nor a background.
+pub(super) fn attributes() -> impl Iterator<Item = &'static str> {
+    let has_background = |name: &str| named(&format!("on_{name}")).is_some();
+    let is_attribute = move |name: &&str| !name.starts_with("on_") && !has_background(name);
+    STYLE_TOKENS.iter().copied().filter(is_attribute)
+}
+
 /// The table's own copy of `word` when it is a named style token.
 pub(super) fn named(word: &str) -> Option<&'static str> {
     STYLE_TOKENS.iter().copied().find(|name| *name == word)

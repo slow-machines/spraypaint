@@ -40,6 +40,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Style::xterm`, `Style::on_xterm` (both `const`), `Styled::xterm`,
   `Styled::on_xterm` and `Colorize::on_xterm`, beside the `rgb` and `hex`
   builders. The `xterm(n)` and `on_xterm(n)` style tokens expand to them.
+- Template diagnostics. Every error in a template names the offending token
+  and its column in the template, as in ``unknown style token `blod` in
+  paint! template at column 2``; a template of several lines gets the line
+  as well. An unknown style token comes with the nearest valid one
+  (``did you mean `bold`?``) and the families of style token, which are read
+  from the style token table and so cannot fall behind it; the old hint
+  left out several attributes. The compiler still underlines the whole
+  template, because `proc_macro::Literal::subspan` is not stable
+  ([#38](https://github.com/slow-machines/spraypaint/issues/38)).
+- `{}`, arguments after the template and a group starting with `@` or `$`
+  each have an error of their own. `{}` and trailing arguments say to write
+  the expression inside the braces; `@` and `$` are reserved for later
+  versions ([#38](https://github.com/slow-machines/spraypaint/issues/38)).
 
 ### Changed
 
@@ -74,6 +87,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A group written as a span with a mistyped style token, such as
+  `{blod text}` or `{red.itallic text}`, is reported as an unknown style
+  token. It used to be taken for an interpolation and fail with a Rust parse
+  error about code the macro had generated
+  ([#38](https://github.com/slow-machines/spraypaint/issues/38)).
 - A malformed `rgb(...)` style token, such as `{rgb(1,2) text}` or a channel
   above 255, is reported as `invalid rgb colour` on the template. The macro
   used to panic instead, with a message about an invalid identifier.

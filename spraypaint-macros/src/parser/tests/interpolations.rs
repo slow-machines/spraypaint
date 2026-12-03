@@ -28,20 +28,6 @@ fn braces_inside_the_expression_are_matched() {
 }
 
 #[test]
-fn an_empty_group_is_an_empty_interpolation() {
-    assert_eq!(parse("{}"), [interp("")]);
-    assert_eq!(parse("{ }"), [interp("")]);
-}
-
-#[test]
-fn a_first_word_that_is_not_a_style_spec_makes_an_interpolation() {
-    assert_eq!(parse("{blod x}"), [interp("blod x")]);
-    assert_eq!(parse("{red.blod x}"), [interp("red.blod x")]);
-    assert_eq!(parse("{red. x}"), [interp("red. x")]);
-    assert_eq!(parse("{Red x}"), [interp("Red x")]);
-}
-
-#[test]
 fn a_group_that_starts_with_whitespace_is_an_interpolation() {
     assert_eq!(parse("{ red x}"), [interp("red x")]);
 }

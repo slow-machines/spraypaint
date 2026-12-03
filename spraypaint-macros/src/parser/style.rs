@@ -3,7 +3,7 @@
 //! Parentheses group: whitespace and dots inside them belong to the token,
 //! as in `rgb(255, 136, 0)`.
 
-use super::{StyleToken, TemplateError, color, tokens};
+use super::{StyleToken, TemplateError, color, diagnose, tokens};
 
 /// The first word of a group: the text before the first whitespace or brace.
 /// Whitespace inside parentheses does not end the word, unless a parenthesis
@@ -67,10 +67,12 @@ fn is_token_shaped(word: &str) -> bool {
     tokens::named(word).is_some() || color::is_literal_shaped(word)
 }
 
-/// The style tokens of `spec`, in the order written.
+/// The style tokens of `spec`, in the order written. An error's place is
+/// the offset of its token in `spec`.
 pub(super) fn parse_spec(spec: &str) -> Result<Vec<StyleToken>, TemplateError> {
     let words = words(spec).into_iter().filter(|(_, w)| !w.is_empty());
-    words.map(|(_, word)| token(word)).collect()
+    let token = |(offset, word)| token(word).map_err(|error| error.at(offset));
+    words.map(token).collect()
 }
 
 /// The style token `word` names, or an error when it names none.
@@ -81,13 +83,5 @@ fn token(word: &str) -> Result<StyleToken, TemplateError> {
     if color::is_literal_shaped(word) {
         return color::literal(word);
     }
-    Err(unknown(word))
-}
-
-fn unknown(word: &str) -> TemplateError {
-    TemplateError::new(format!(
-        "unknown style `{word}` in paint! template\n\
-         hint: valid colors are red, green, blue, yellow, magenta, cyan, white, black\n\
-         hint: valid attributes are bold, dim, italic, underline, strikethrough, reverse"
-    ))
+    Err(diagnose::unknown_token(word))
 }

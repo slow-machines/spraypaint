@@ -2,21 +2,27 @@
 //! interpolations.
 //!
 //! The parser knows nothing about token streams or macro expansion, so the
-//! grammar is tested on the tree alone (`parser/tests`). Each part of the
-//! grammar has its own file:
+//! grammar is tested on the tree alone (`parser/tests`). Its one question to
+//! `syn` is whether a group that reads like a span is a Rust expression
+//! (`diagnose`). Each part of the grammar has its own file:
 //!
 //! - `scan`: brace groups, and whether a group is a span or an interpolation.
 //! - `interpolation`: the expression inside an interpolation.
 //! - `style`: style specs and the style tokens they are made of.
 //! - `color`: colour literal tokens, such as `#ff8800` and `on_rgb(1,2,3)`.
 //! - `tokens`: the table of named style tokens.
+//! - `diagnose`: mistakes that get an error of their own, such as an unknown
+//!   style token; `suggest` finds the nearest valid one.
+//! - `error`: the error itself, and where in the template it is.
 
 mod color;
 mod cursor;
+mod diagnose;
 mod error;
 mod interpolation;
 mod scan;
 mod style;
+mod suggest;
 mod tokens;
 
 #[cfg(test)]
@@ -68,7 +74,8 @@ pub(crate) enum StyleToken {
     OnXterm(u8),
 }
 
-/// The tree of `template`, or the first error in it.
+/// The tree of `template`, or the first error in it, with its column.
 pub(crate) fn parse_template(template: &str) -> Result<Vec<Node>, TemplateError> {
-    scan::sequence(&mut cursor::Cursor::new(template), false)
+    let nodes = scan::sequence(&mut cursor::Cursor::new(template), false);
+    nodes.map_err(|error| error.located(template))
 }

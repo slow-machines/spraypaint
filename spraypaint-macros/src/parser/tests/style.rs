@@ -90,12 +90,11 @@ fn a_dot_inside_parentheses_does_not_split_the_spec() {
 }
 
 #[test]
-fn an_unknown_token_is_an_error_with_hints() {
+fn an_unknown_token_is_an_error_at_its_offset_in_the_spec() {
     let Err(error) = parse_spec("red.blod") else {
         panic!("`blod` was accepted");
     };
-    let message = error.message();
-    assert!(message.starts_with("unknown style `blod` in paint! template"));
-    assert!(message.contains("hint: valid colors are red, green"));
-    assert!(message.contains("hint: valid attributes are bold, dim"));
+    let located = error.located("red.blod");
+    let headline = "unknown style token `blod` in paint! template at column 5\n";
+    assert!(located.message().starts_with(headline));
 }

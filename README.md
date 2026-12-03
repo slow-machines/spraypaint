@@ -138,15 +138,41 @@ paint!("{rgb(255, 136, 0).on_xterm(17) orange on navy}");
 Every literal is checked at compile time. A bad hex digit, a component above
 255 or the wrong number of components is a compile error naming the token:
 ```
-error: invalid rgb colour `rgb(256,0,0)` in paint! template
+error: invalid rgb colour `rgb(256,0,0)` in paint! template at column 2
        hint: write three components from 0 to 255, as in `rgb(255,136,0)` or `on_rgb(255, 136, 0)`
 ```
 
-**Invalid tokens produce a compile error:**
+### Diagnostics
+
+A mistake in a template is a compile error that names the offending token
+and its column in the template. An unknown style token comes with the
+nearest valid one and the families of style token:
+
 ```
-error: unknown style `blod` in paint! template
-       hint: valid attributes are bold, dim, italic, underline, strikethrough, reverse
+error: unknown style token `blod` in paint! template at column 2
+       hint: did you mean `bold`?
+       hint: colours are black, red, green, yellow, blue, magenta, cyan, white, and each after `bright_`
+       hint: backgrounds are `on_` then a colour, as in `on_black`
+       hint: attributes are bold, dim, italic, underline, blink, blink_fast, reverse, hidden, strikethrough
+       hint: colour literals are `#rgb`, `#rrggbb`, `rgb(r,g,b)` and `xterm(n)`, and each after `on_`
+       hint: a group that is not a span must be a valid Rust expression
+ --> src/main.rs:4:12
+  |
+4 |     paint!("{blod Error:} disk full");
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^
 ```
+
+The compiler underlines the whole template, because a macro on stable Rust
+cannot point inside a string literal; the column in the message says where
+to look. It counts characters of the template's text from 1, and a template
+of several lines gets `at line 2, column 4`.
+
+These are errors too, each with its own message:
+
+- `{}`: there are no arguments after the template. Write the expression
+  inside the braces, as in `{name}`, or `{{}}` for literal braces.
+- Anything after the template: `paint!("{} {}", a, b)` is not supported.
+- A group starting with `@` or `$`: both are reserved for later versions.
 
 ---
 
