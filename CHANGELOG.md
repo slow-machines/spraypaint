@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+The public API is the same as 0.4.0, so there is nothing to migrate. This
+release puts the 1.0 quality bar in place: coverage, compile-fail and semver
+gates in CI, release tooling, and the full guide on docs.rs.
+
 ### Added
 
 - CI measures line coverage of both crates, the proc-macro code included,
