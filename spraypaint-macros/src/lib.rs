@@ -45,6 +45,19 @@ use quote::quote;
 /// let name = "world";
 /// paint!("Hello {green.bold {name}}!");
 /// ```
+///
+/// # Template grammar
+///
+/// - A brace group is a span only when it starts with a style spec (style
+///   tokens joined by `.`) followed by whitespace and content, as in
+///   `{red.bold text}`. Every other group is an interpolation: `{name}`, and
+///   also `{red}`, which is the variable `red`.
+/// - Exactly one whitespace character separates the style spec from the
+///   content; further whitespace is content. An empty span such as `{red }`
+///   is a compile error.
+/// - Parentheses force an interpolation: `{(red + 1)}`.
+/// - `{{` and `}}` are literal braces. Inside a span a `}` always closes the
+///   span, so a literal `}` is written outside it.
 #[proc_macro]
 pub fn paint(input: TokenStream) -> TokenStream {
     expand::paint(input.into()).into()

@@ -3,8 +3,10 @@
 
 mod color;
 mod errors;
+mod escapes;
 mod interpolations;
 mod nesting;
+mod rule;
 mod spans;
 mod style;
 mod text;

@@ -15,6 +15,11 @@
 //! paint!(inline, "{yellow Loading...}");   // no newline
 //! paint!(stderr, "{red.bold FATAL:} disk full");
 //!
+//! // A group without space-separated content interpolates a value, even one
+//! // named like a style token; `{{` and `}}` are literal braces
+//! let red = 255_u8;
+//! paint!("{{ red: {red} }}");
+//!
 //! // Extension trait: chain styles, then call .paint()
 //! "Warning".yellow().on_red().italic().paint();
 //!

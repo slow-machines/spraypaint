@@ -51,3 +51,17 @@ fn a_parser_error_replaces_the_whole_expansion() {
     let text = expansion("{hex(#zzz) a}");
     assert!(!text.contains("__buf"), "{text}");
 }
+
+#[test]
+fn an_empty_span_is_a_compile_error() {
+    let text = expansion("{red }");
+    assert!(text.contains("compile_error"), "{text}");
+    assert!(text.contains("empty span `{red }`"), "{text}");
+}
+
+#[test]
+fn an_unmatched_closing_brace_is_a_compile_error() {
+    let text = expansion("a } b");
+    assert!(text.contains("compile_error"), "{text}");
+    assert!(text.contains("unmatched `}` in paint! template"), "{text}");
+}

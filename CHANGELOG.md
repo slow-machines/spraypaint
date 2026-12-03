@@ -7,8 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Migrating from 0.3
+
+| 0.3 | 0.4 |
+|---|---|
+| `{red}` and `{red.bold}` are empty spans that print nothing | A style spec with no content is an interpolation: `{red}` prints the variable `red`. Delete a group that was meant to print nothing. |
+| `{red }` is an empty span that prints nothing | A compile error. Delete the group. |
+| `{red{name}}`: a span needs no whitespace before a nested group | `{red {name}}`. Without whitespace after the style spec the group is an interpolation. |
+| `{red<TAB>x}` and a line break straight after the spec keep the tab or line break as content; only a space is the separator | Any one whitespace character is the separator. To keep a tab or line break as content, put a space before it. |
+| A `}` outside every group prints `}` | `}}` prints `}`. A lone `}` is a compile error. |
+| No way to print a literal `{` | `{{` prints `{`. |
+| `{{x}}` interpolates the block expression `{x}` | `{{x}}` prints the text `{x}`. Write `{x}`, or `{ {x} }` for the block. |
+| A span left open, as in `"{red text"`, is closed by the end of the template | A compile error. Close the span with `}`. |
+
+### Added
+
+- `{{` and `}}` in a template are literal braces, as in `format!`. Inside a
+  span a `}` always closes the span, so nested groups still end in `}}`, as
+  in `{green.bold {name}}`; a literal `}` is written outside the span
+  ([#33](https://github.com/slow-machines/spraypaint/issues/33), ADR 0005).
+
 ### Changed
 
+- One rule decides whether a brace group is a span or an interpolation: a
+  group is a span only when a style spec is followed by whitespace and
+  content. `{red text}` is a span; `{red}` interpolates the variable `red`.
+  Parentheses force an interpolation where a variable named like a style
+  token is followed by a space: `{(red + 1)}`
+  ([#33](https://github.com/slow-machines/spraypaint/issues/33)).
+- Exactly one whitespace character after the style spec is the separator,
+  and it may be any whitespace character; further whitespace is content.
+- An empty span such as `{red }`, a `}` that closes nothing and a group that
+  is never closed are compile errors. The errors for braces say how to write
+  a literal one.
 - The macro crate is split into a template parser and a code generator. The
   parser turns a template into a tree of text, spans and interpolations with
   no macro expansion involved, and unit tests on that tree pin the grammar as

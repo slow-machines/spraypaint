@@ -14,7 +14,7 @@ pub(super) fn parse(cursor: &mut Cursor) -> Result<Interpolation, TemplateError>
 /// Reads the text between the braces, and the closing brace after it.
 fn source<'a>(cursor: &mut Cursor<'a>) -> Result<&'a str, TemplateError> {
     let rest = cursor.rest();
-    let len = closing_brace(rest).ok_or_else(unclosed)?;
+    let len = closing_brace(rest).ok_or_else(TemplateError::unclosed)?;
     cursor.skip(len + 1);
     Ok(&rest[..len])
 }
@@ -34,8 +34,4 @@ fn closing_brace(text: &str) -> Option<usize> {
         }
     }
     None
-}
-
-fn unclosed() -> TemplateError {
-    TemplateError::new("unclosed `{` in paint! template")
 }

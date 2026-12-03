@@ -14,6 +14,31 @@ impl TemplateError {
         TemplateError { message }
     }
 
+    /// A group, span or interpolation, with no `}` to close it.
+    pub(super) fn unclosed() -> Self {
+        Self::new(
+            "unclosed `{` in paint! template\n\
+             hint: write `{{` for a literal `{`",
+        )
+    }
+
+    /// A `}` outside every group that is not half of a `}}`.
+    pub(super) fn unmatched() -> Self {
+        Self::new(
+            "unmatched `}` in paint! template\n\
+             hint: write `}}` for a literal `}`",
+        )
+    }
+
+    /// A span with the style spec `spec` and no content.
+    pub(super) fn empty_span(spec: &str) -> Self {
+        Self::new(format!(
+            "empty span `{{{spec} }}` in paint! template\n\
+             hint: a span needs content, as in `{{{spec} text}}`; \
+             `{{{spec}}}` interpolates the variable `{spec}`"
+        ))
+    }
+
     #[cfg(test)]
     pub(crate) fn message(&self) -> &str {
         &self.message

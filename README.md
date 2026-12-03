@@ -71,6 +71,17 @@ let name = "Ferris";
 let count = 42_u32;
 paint!("Hello {green.bold {name}}, you have {cyan {count}} messages.");
 
+// Literal braces are doubled, as in format!
+paint!("{{ \"name\": \"{name}\" }}");
+
+// A group with no space-separated content is always an interpolation,
+// even when the variable is named like a style token
+let red = 255_u8;
+paint!("red channel: {red}");
+
+// Parentheses force an interpolation where such a name is followed by a space
+paint!("one less: {(red - 1)}");
+
 // No newline (like print!)
 paint!(inline, "{yellow Loading...}");
 
@@ -85,6 +96,25 @@ println!("{msg}");
 let warning = styled!(stderr, "{yellow.bold Warning:} disk almost full");
 eprintln!("{warning}");
 ```
+
+### Spans, interpolations and braces
+
+- **Span or interpolation.** A brace group is a span only when it starts with
+  a style spec (style tokens joined by `.`) followed by whitespace and
+  content: `{red text}`. Every other group is an interpolation, so `{red}` is
+  the variable `red` and `{name}` is the variable `name`.
+- **One separator.** Exactly one whitespace character separates the style
+  spec from the content. Any further whitespace is content:
+  `{on_blue  padded }` prints ` padded ` on blue.
+- **No empty spans.** `{red }` is a compile error.
+- **Parentheses force an interpolation.** `{red + 1}` is a span around the
+  text `+ 1`; write `{(red + 1)}` for the expression.
+- **Literal braces.** `{{` prints `{` and `}}` prints `}`. A lone `}` outside
+  every group, and a group that is never closed, are compile errors.
+- **Inside a span, `}` closes the span.** That is what lets nested groups end
+  in `}}`, as in `{green.bold {name}}`. `{{` still prints `{` there, but a
+  literal `}` has to sit outside the span: `{red a}}}` prints a red `a` and
+  then an unstyled `}`.
 
 ### Recognized style tokens
 
