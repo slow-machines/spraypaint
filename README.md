@@ -6,7 +6,7 @@
 
 Terminal string styling for Rust.
 
-```
+```sh
 cargo add spraypaint
 ```
 
@@ -19,7 +19,7 @@ cargo add spraypaint
 If you only want the method API (`Colorize`, `Style`, gradients), turn the
 feature off and skip compiling the proc-macro stack (`syn` and friends):
 
-```
+```sh
 cargo add spraypaint --no-default-features
 ```
 
@@ -154,6 +154,8 @@ background replaces the outer one, and attributes accumulate. When the inner
 span ends, the outer style is still in effect:
 
 ```rust
+use spraypaint::paint;
+
 // "Welcome to " and "!" are blue; "spraypaint" is blue, bold and underlined
 paint!("{blue Welcome to {bold.underline spraypaint}!}");
 
@@ -170,6 +172,8 @@ full reset. So after every interpolation inside a span the macro emits the
 span's style again:
 
 ```rust
+use spraypaint::{paint, Colorize};
+
 let name = "Ferris";
 // " has logged in" is still blue
 paint!("{blue User {name.red()} has logged in}");
@@ -195,13 +199,15 @@ and their `bright_` variants.
 Spaces are allowed inside the parentheses.
 
 ```rust
+use spraypaint::paint;
+
 paint!("{#ff8800 orange} {on_#222.bold dark panel}");
 paint!("{rgb(255, 136, 0).on_xterm(17) orange on navy}");
 ```
 
 Every literal is checked at compile time. A bad hex digit, a component above
 255 or the wrong number of components is a compile error naming the token:
-```
+```text
 error: invalid rgb colour `rgb(256,0,0)` in paint! template at column 2
        hint: write three components from 0 to 255, as in `rgb(255,136,0)` or `on_rgb(255, 136, 0)`
 ```
@@ -212,7 +218,7 @@ A mistake in a template is a compile error that names the offending token
 and its column in the template. An unknown style token comes with the
 nearest valid one and the families of style token:
 
-```
+```text
 error: unknown style token `blod` in paint! template at column 2
        hint: did you mean `bold`?
        hint: colours are black, red, green, yellow, blue, magenta, cyan, white, and each after `bright_`
@@ -281,6 +287,8 @@ use spraypaint::Colorize;
 Works on any `Display` type:
 
 ```rust
+use spraypaint::Colorize;
+
 42_i32.green().bold().paint();
 3.14_f64.cyan().paint();
 true.yellow().paint();
@@ -444,10 +452,10 @@ A colour the level cannot show is downgraded to its nearest equivalent:
 ```rust
 use spraypaint::Color;
 
-Color::RED          // named constant (ANSI)
-Color::rgb(r, g, b) // 24-bit truecolor
-Color::xterm(202)   // xterm 256-color index
-Color::hex(0xff5733) // hex literal, usable in a `const`
+let named = Color::RED;            // named constant (ANSI)
+let rgb = Color::rgb(255, 87, 51); // 24-bit truecolour
+let indexed = Color::xterm(202);   // xterm 256-colour index
+const BRAND: Color = Color::hex(0xff5733); // hex literal, usable in a `const`
 ```
 
 A hex colour that arrives as text, from a config file say, is parsed. Parsing
@@ -457,10 +465,13 @@ accepts `#rgb` and `#rrggbb`, with or without the `#`, and returns a
 ```rust
 use spraypaint::{Color, ParseColorError};
 
-let brand: Color = "#ff5733".parse()?;
-let short: Color = "f00".parse()?; // 3-digit shorthand
-let bad: Result<Color, ParseColorError> = "#xyz".parse();
-assert!(bad.is_err());
+fn main() -> Result<(), ParseColorError> {
+    let brand: Color = "#ff5733".parse()?;
+    let short: Color = "f00".parse()?; // 3-digit shorthand
+    let bad: Result<Color, ParseColorError> = "#xyz".parse();
+    assert!(bad.is_err());
+    Ok(())
+}
 ```
 
 No colour input panics, and none is silently ignored. `Color::hex`, `.hex()`
@@ -470,7 +481,7 @@ and `.on_hex()` take a `u32` and use its low 24 bits, so they cannot fail.
 
 ## Examples
 
-```
+```sh
 cargo run --example basic        # colors and attributes
 cargo run --example paint_macro  # paint! macro features
 cargo run --example gradient     # gradient text

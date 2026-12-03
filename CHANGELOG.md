@@ -108,6 +108,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the inner colour won
   ([#35](https://github.com/slow-machines/spraypaint/issues/35)).
 
+- Every Rust example in the README is compiled and run as a doc-test, so
+  the README cannot drift from the template grammar
+  ([#39](https://github.com/slow-machines/spraypaint/issues/39)).
+
 ### Removed
 
 - The `hex(…)` style token. Write `#ff8800` in its place; a template that

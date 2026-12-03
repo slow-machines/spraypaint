@@ -177,3 +177,9 @@ pub mod prelude {
     #[cfg(feature = "macros")]
     pub use crate::{paint, styled};
 }
+
+/// Compiles and runs every Rust example in the README as a doc-test, so the
+/// README cannot drift from the grammar.
+#[cfg(all(doctest, feature = "macros"))]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;

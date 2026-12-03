@@ -7,7 +7,7 @@ description = "Terminal string styling for Rust"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/slow-machines/spraypaint"
 documentation = "https://docs.rs/spraypaint"
-readme = "../README.md"
+readme = "README.md"
 keywords = ["terminal", "color", "ansi", "styling", "cli"]
 categories = ["command-line-interface"]
 
