@@ -11,8 +11,8 @@ fn text(text: &str) -> Node {
 }
 
 fn interp(expr: &str) -> Node {
-    let expr = expr.to_owned();
-    Node::Interpolation(Interpolation { expr })
+    let (expr, spec) = (expr.to_owned(), None);
+    Node::Interpolation(Interpolation { expr, spec })
 }
 
 fn bold(content: Vec<Node>) -> Node {

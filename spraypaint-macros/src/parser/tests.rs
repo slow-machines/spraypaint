@@ -4,6 +4,7 @@
 mod color;
 mod errors;
 mod escapes;
+mod format_specs;
 mod interpolations;
 mod nesting;
 mod rule;
@@ -36,8 +37,14 @@ fn text(text: &str) -> Node {
 
 /// An interpolation of the expression `expr`.
 fn interp(expr: &str) -> Node {
-    let expr = expr.to_owned();
-    Node::Interpolation(Interpolation { expr })
+    let (expr, spec) = (expr.to_owned(), None);
+    Node::Interpolation(Interpolation { expr, spec })
+}
+
+/// An interpolation of the expression `expr` with the format spec `spec`.
+fn interp_spec(expr: &str, spec: &str) -> Node {
+    let (expr, spec) = (expr.to_owned(), Some(spec.to_owned()));
+    Node::Interpolation(Interpolation { expr, spec })
 }
 
 /// A span carrying the style spec `spec` around `content`.

@@ -44,6 +44,9 @@ use quote::quote;
 ///
 /// let name = "world";
 /// paint!("Hello {green.bold {name}}!");
+///
+/// let ratio = 0.4267;
+/// paint!("{name:>8}: {cyan {ratio:.2}}");
 /// ```
 ///
 /// # Template grammar
@@ -56,6 +59,11 @@ use quote::quote;
 ///   content; further whitespace is content. An empty span such as `{red }`
 ///   is a compile error.
 /// - Parentheses force an interpolation: `{(red + 1)}`.
+/// - `{expr:spec}` formats the value with a standard format spec, as in
+///   `{count:>5}` and `{ratio:.2}`. The spec starts at the first colon that
+///   is not part of `::` and is not inside parentheses, brackets, braces or
+///   a string or character literal. An expression with a colon of its own
+///   goes in parentheses: `{(|x: u8| x)(1):>3}`.
 /// - `{{` and `}}` are literal braces. Inside a span a `}` always closes the
 ///   span, so a literal `}` is written outside it.
 #[proc_macro]

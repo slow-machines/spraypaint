@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   span a `}` always closes the span, so nested groups still end in `}}`, as
   in `{green.bold {name}}`; a literal `}` is written outside the span
   ([#33](https://github.com/slow-machines/spraypaint/issues/33), ADR 0005).
+- Format specs in interpolations: `{expr:spec}` formats the value with a
+  standard format spec, as in `{count:>5}`, `{ratio:.2}` and `{value:?}`,
+  inside a span as well as outside one. The spec starts at the first colon
+  that is not part of `::` and is not inside parentheses, brackets, braces
+  or a string or character literal, so `{u8::MAX:>5}` works as written. An
+  expression with a colon of its own goes in parentheses:
+  `{(|x: u8| x)(1):>3}`
+  ([#34](https://github.com/slow-machines/spraypaint/issues/34), ADR 0005).
 
 ### Changed
 
@@ -49,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `}` inside a string or character literal of an interpolated expression
+  no longer closes the group: `{"}".len()}` is one interpolation
+  ([#34](https://github.com/slow-machines/spraypaint/issues/34)).
 - A malformed `rgb(...)` style token, such as `{rgb(1,2) text}` or a channel
   above 255, is reported as `invalid rgb colour` on the template. The macro
   used to panic instead, with a message about an invalid identifier.

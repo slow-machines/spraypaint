@@ -20,6 +20,10 @@
 //! let red = 255_u8;
 //! paint!("{{ red: {red} }}");
 //!
+//! // `{expr:spec}` formats a value with a standard format spec
+//! let ratio = 0.4267_f64;
+//! paint!("{red:>5} {green {ratio:.2}}");
+//!
 //! // Extension trait: chain styles, then call .paint()
 //! "Warning".yellow().on_red().italic().paint();
 //!

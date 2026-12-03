@@ -45,3 +45,16 @@ fn a_first_word_that_is_not_a_style_spec_makes_an_interpolation() {
 fn a_group_that_starts_with_whitespace_is_an_interpolation() {
     assert_eq!(parse("{ red x}"), [interp("red x")]);
 }
+
+#[test]
+fn a_brace_inside_a_string_literal_does_not_close_the_group() {
+    assert_eq!(parse(r#"{f("}")}"#), [interp(r#"f("}")"#)]);
+    assert_eq!(parse(r#"{f("{")} x"#), [interp(r#"f("{")"#), text(" x")]);
+    assert_eq!(parse(r##"{r#"}"#}"##), [interp(r##"r#"}"#"##)]);
+}
+
+#[test]
+fn a_brace_inside_a_character_literal_does_not_close_the_group() {
+    assert_eq!(parse("{'}'}"), [interp("'}'")]);
+    assert_eq!(parse("{'{'} x"), [interp("'{'"), text(" x")]);
+}

@@ -71,6 +71,10 @@ let name = "Ferris";
 let count = 42_u32;
 paint!("Hello {green.bold {name}}, you have {cyan {count}} messages.");
 
+// Format a value with a standard format spec, {expr:spec}
+let ratio = 0.4267_f64;
+paint!("{count:>5} messages, {green {ratio:.2}} read");
+
 // Literal braces are doubled, as in format!
 paint!("{{ \"name\": \"{name}\" }}");
 
@@ -109,6 +113,12 @@ eprintln!("{warning}");
 - **No empty spans.** `{red }` is a compile error.
 - **Parentheses force an interpolation.** `{red + 1}` is a span around the
   text `+ 1`; write `{(red + 1)}` for the expression.
+- **Format specs.** `{expr:spec}` formats the value with a standard format
+  spec, as in `{count:>5}`, `{ratio:.2}` and `{value:?}`. The spec starts at
+  the first colon that is not part of `::` and is not inside parentheses,
+  brackets, braces or a string or character literal, so `{u8::MAX:>5}` works
+  as written. An expression with a colon of its own goes in parentheses:
+  `{(|x: u8| x)(1):>3}`.
 - **Literal braces.** `{{` prints `{` and `}}` prints `}`. A lone `}` outside
   every group, and a group that is never closed, are compile errors.
 - **Inside a span, `}` closes the span.** That is what lets nested groups end

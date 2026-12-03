@@ -6,7 +6,7 @@
 //! grammar has its own file:
 //!
 //! - `scan`: brace groups, and whether a group is a span or an interpolation.
-//! - `interpolation`: the expression inside an interpolation.
+//! - `interpolation`: the expression and format spec of an interpolation.
 //! - `style`: style specs and the style tokens they are made of.
 //! - `color`: colour literal tokens.
 //! - `tokens`: the table of named style tokens.
@@ -43,10 +43,13 @@ pub(crate) struct SpanNode {
     pub(crate) content: Vec<Node>,
 }
 
-/// An interpolation: the source text of its Rust expression.
+/// An interpolation: the source text of its Rust expression and, for
+/// `{expr:spec}`, the format spec written after the colon.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Interpolation {
     pub(crate) expr: String,
+    /// `None` for `{expr}`; `{expr:}` has the empty spec.
+    pub(crate) spec: Option<String>,
 }
 
 /// One style token of a span, checked and decoded.
