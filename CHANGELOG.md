@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- CI runs `cargo-semver-checks` on every pull request. It compares the public
+  items of `spraypaint` and `spraypaint-macros` with the last version of each
+  on crates.io and fails when a change needs a larger version bump than the
+  manifests declare, so an accidental breaking change is caught before it is
+  merged ([#42](https://github.com/slow-machines/spraypaint/issues/42),
+  ADR 0010).
+
 ## [0.4.0] - 2026-12-03
 
 ### Migrating from 0.3

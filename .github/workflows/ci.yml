@@ -71,3 +71,17 @@ jobs:
       - run: cargo doc --all --no-deps
         env:
           RUSTDOCFLAGS: "-D warnings"
+
+  semver:
+    name: Semver check
+    # Compares the public items of both crates with the last version of each
+    # on crates.io that is not a pre-release or yanked. cargo-semver-checks
+    # covers the proc-macro crate too: it reports a removed or renamed macro.
+    # A change that the version in Cargo.toml does not allow fails the job, so
+    # a pull request that breaks something on purpose also bumps the version.
+    # Pull requests only: the baseline is crates.io, not the target branch.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: obi1kenobi/cargo-semver-checks-action@v2
