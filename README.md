@@ -6,7 +6,7 @@
 
 Terminal string styling for Rust.
 
-```
+```sh
 cargo add spraypaint
 ```
 
@@ -19,7 +19,7 @@ cargo add spraypaint
 If you only want the method API (`Colorize`, `Style`, gradients), turn the
 feature off and skip compiling the proc-macro stack (`syn` and friends):
 
-```
+```sh
 cargo add spraypaint --no-default-features
 ```
 
@@ -71,11 +71,30 @@ let name = "Ferris";
 let count = 42_u32;
 paint!("Hello {green.bold {name}}, you have {cyan {count}} messages.");
 
+// Format a value with a standard format spec, {expr:spec}
+let ratio = 0.4267_f64;
+paint!("{count:>5} messages, {green {ratio:.2}} read");
+
+// Literal braces are doubled, as in format!
+paint!("{{ \"name\": \"{name}\" }}");
+
+// A group with no space-separated content is always an interpolation,
+// even when the variable is named like a style token
+let red = 255_u8;
+paint!("red channel: {red}");
+
+// Parentheses force an interpolation where such a name is followed by a space
+paint!("one less: {(red - 1)}");
+
 // No newline (like print!)
 paint!(inline, "{yellow Loading...}");
 
 // To stderr, at stderr's colour level
 paint!(stderr, "{red.bold FATAL:} unrecoverable error");
+
+// Flags combine, in any order: stderr, no newline
+paint!(stderr, inline, "{yellow Retrying...}");
+paint!(inline, stderr, " {green done}");
 
 // styled! returns a String instead of printing
 let msg = styled!("{red.bold Error:} disk full");
@@ -86,6 +105,85 @@ let warning = styled!(stderr, "{yellow.bold Warning:} disk almost full");
 eprintln!("{warning}");
 ```
 
+### Destination flags
+
+Flags come before the template and combine in any order.
+
+| Call | Writes to | Ends with | Colour level |
+|---|---|---|---|
+| `paint!("…")` | stdout | newline | stdout's |
+| `paint!(inline, "…")` | stdout | flush, no newline | stdout's |
+| `paint!(stderr, "…")` | stderr | newline | stderr's |
+| `paint!(stderr, inline, "…")` or `paint!(inline, stderr, "…")` | stderr | flush, no newline | stderr's |
+| `styled!("…")` | the returned `String` | | stdout's |
+| `styled!(stderr, "…")` | the returned `String` | | stderr's |
+
+A flag the macro does not have (`styled!` takes only `stderr`), or one given
+twice, is a compile error that names the flag. Write failures panic, as with
+`println!`.
+
+### Spans, interpolations and braces
+
+- **Span or interpolation.** A brace group is a span only when it starts with
+  a style spec (style tokens joined by `.`) followed by whitespace and
+  content: `{red text}`. Every other group is an interpolation, so `{red}` is
+  the variable `red` and `{name}` is the variable `name`.
+- **One separator.** Exactly one whitespace character separates the style
+  spec from the content. Any further whitespace is content:
+  `{on_blue  padded }` prints ` padded ` on blue.
+- **No empty spans.** `{red }` is a compile error.
+- **Parentheses force an interpolation.** `{red + 1}` is a span around the
+  text `+ 1`; write `{(red + 1)}` for the expression.
+- **Format specs.** `{expr:spec}` formats the value with a standard format
+  spec, as in `{count:>5}`, `{ratio:.2}` and `{value:?}`. The spec starts at
+  the first colon that is not part of `::` and is not inside parentheses,
+  brackets, braces or a string or character literal, so `{u8::MAX:>5}` works
+  as written. An expression with a colon of its own goes in parentheses:
+  `{(|x: u8| x)(1):>3}`.
+- **Literal braces.** `{{` prints `{` and `}}` prints `}`. A lone `}` outside
+  every group, and a group that is never closed, are compile errors.
+- **Inside a span, `}` closes the span.** That is what lets nested groups end
+  in `}}`, as in `{green.bold {name}}`. `{{` still prints `{` there, but a
+  literal `}` has to sit outside the span: `{red a}}}` prints a red `a` and
+  then an unstyled `}`.
+
+### Nested spans
+
+A span inside a span adds to the style around it: an inner foreground or
+background replaces the outer one, and attributes accumulate. When the inner
+span ends, the outer style is still in effect:
+
+```rust
+use spraypaint::paint;
+
+// "Welcome to " and "!" are blue; "spraypaint" is blue, bold and underlined
+paint!("{blue Welcome to {bold.underline spraypaint}!}");
+
+// "b" is blue on white, bold and italic; "a" and "c" are red on white and bold
+paint!("{red.on_white.bold a{blue.italic b}c}");
+```
+
+The macro works this out at compile time. It flattens the spans into sibling
+runs, each with the merged style of the spans around it, and writes each run
+straight to the destination, with no intermediate `String` per span.
+
+An interpolated value may be styled already, and a styled value ends with a
+full reset. So after every interpolation inside a span the macro emits the
+span's style again:
+
+```rust
+use spraypaint::{paint, Colorize};
+
+let name = "Ferris";
+// " has logged in" is still blue
+paint!("{blue User {name.red()} has logged in}");
+```
+
+This holds inside a template only. Outside one,
+`format!("{}", inner.red()).blue()` loses the blue after `inner`, because a
+styled value does not scan what it wraps. Use `paint!` or `styled!` to nest
+styles.
+
 ### Recognized style tokens
 
 **Colors:** `black` `red` `green` `yellow` `blue` `magenta` `cyan` `white`
@@ -95,11 +193,56 @@ and their `bright_` variants.
 
 **Attributes:** `bold` `dim` `italic` `underline` `blink` `blink_fast` `reverse` `hidden` `strikethrough`
 
-**Invalid tokens produce a compile error:**
+**Colour literals:** `#f80` or `#ff8800` (hex digits), `rgb(255,136,0)` and
+`xterm(208)` (an index into the 256-colour palette). Prefix any of them with
+`on_` for a background: `on_#ff8800`, `on_rgb(10,20,30)`, `on_xterm(17)`.
+Spaces are allowed inside the parentheses.
+
+```rust
+use spraypaint::paint;
+
+paint!("{#ff8800 orange} {on_#222.bold dark panel}");
+paint!("{rgb(255, 136, 0).on_xterm(17) orange on navy}");
 ```
-error: unknown style `blod` in paint! template
-       hint: valid attributes are bold, dim, italic, underline, strikethrough, reverse
+
+Every literal is checked at compile time. A bad hex digit, a component above
+255 or the wrong number of components is a compile error naming the token:
+```text
+error: invalid rgb colour `rgb(256,0,0)` in paint! template at column 2
+       hint: write three components from 0 to 255, as in `rgb(255,136,0)` or `on_rgb(255, 136, 0)`
 ```
+
+### Diagnostics
+
+A mistake in a template is a compile error that names the offending token
+and its column in the template. An unknown style token comes with the
+nearest valid one and the families of style token:
+
+```text
+error: unknown style token `blod` in paint! template at column 2
+       hint: did you mean `bold`?
+       hint: colours are black, red, green, yellow, blue, magenta, cyan, white, and each after `bright_`
+       hint: backgrounds are `on_` then a colour, as in `on_black`
+       hint: attributes are bold, dim, italic, underline, blink, blink_fast, reverse, hidden, strikethrough
+       hint: colour literals are `#rgb`, `#rrggbb`, `rgb(r,g,b)` and `xterm(n)`, and each after `on_`
+       hint: a group that is not a span must be a valid Rust expression
+ --> src/main.rs:4:12
+  |
+4 |     paint!("{blod Error:} disk full");
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^
+```
+
+The compiler underlines the whole template, because a macro on stable Rust
+cannot point inside a string literal; the column in the message says where
+to look. It counts characters of the template's text from 1, and a template
+of several lines gets `at line 2, column 4`.
+
+These are errors too, each with its own message:
+
+- `{}`: there are no arguments after the template. Write the expression
+  inside the braces, as in `{name}`, or `{{}}` for literal braces.
+- Anything after the template: `paint!("{} {}", a, b)` is not supported.
+- A group starting with `@` or `$`: both are reserved for later versions.
 
 ---
 
@@ -120,6 +263,9 @@ use spraypaint::Colorize;
 // Backgrounds
 "warning".black().on_yellow().paint();
 "danger".white().on_red().paint();
+"panel".on_rgb(10, 20, 30).paint();
+"panel".on_hex(0x0a141e).paint();
+"panel".on_xterm(17).paint();
 
 // Attributes
 "bold".bold().paint();
@@ -141,6 +287,8 @@ use spraypaint::Colorize;
 Works on any `Display` type:
 
 ```rust
+use spraypaint::Colorize;
+
 42_i32.green().bold().paint();
 3.14_f64.cyan().paint();
 true.yellow().paint();
@@ -257,8 +405,8 @@ if color_level(Stream::Stderr) == ColorLevel::Off {
 
 A `Display` impl cannot see where its output is going, so a styled value
 formatted with `println!`, `format!` or `.to_string()` renders at **stdout's**
-level. Three routes render at stderr's level: `paint!(stderr, …)`,
-`styled!(stderr, …)` and `.paint_err()`.
+level. Three routes render at stderr's level: `paint!(stderr, …)` (with or
+without `inline`), `styled!(stderr, …)` and `.paint_err()`.
 
 Known limitation: `eprintln!("{}", x.red())` uses stdout's level, not
 stderr's. With stdout piped and stderr on a terminal it prints plain text.
@@ -304,10 +452,10 @@ A colour the level cannot show is downgraded to its nearest equivalent:
 ```rust
 use spraypaint::Color;
 
-Color::RED          // named constant (ANSI)
-Color::rgb(r, g, b) // 24-bit truecolor
-Color::xterm(202)   // xterm 256-color index
-Color::hex(0xff5733) // hex literal, usable in a `const`
+let named = Color::RED;            // named constant (ANSI)
+let rgb = Color::rgb(255, 87, 51); // 24-bit truecolour
+let indexed = Color::xterm(202);   // xterm 256-colour index
+const BRAND: Color = Color::hex(0xff5733); // hex literal, usable in a `const`
 ```
 
 A hex colour that arrives as text, from a config file say, is parsed. Parsing
@@ -317,10 +465,13 @@ accepts `#rgb` and `#rrggbb`, with or without the `#`, and returns a
 ```rust
 use spraypaint::{Color, ParseColorError};
 
-let brand: Color = "#ff5733".parse()?;
-let short: Color = "f00".parse()?; // 3-digit shorthand
-let bad: Result<Color, ParseColorError> = "#xyz".parse();
-assert!(bad.is_err());
+fn main() -> Result<(), ParseColorError> {
+    let brand: Color = "#ff5733".parse()?;
+    let short: Color = "f00".parse()?; // 3-digit shorthand
+    let bad: Result<Color, ParseColorError> = "#xyz".parse();
+    assert!(bad.is_err());
+    Ok(())
+}
 ```
 
 No colour input panics, and none is silently ignored. `Color::hex`, `.hex()`
@@ -330,7 +481,7 @@ and `.on_hex()` take a `u32` and use its low 24 bits, so they cannot fail.
 
 ## Examples
 
-```
+```sh
 cargo run --example basic        # colors and attributes
 cargo run --example paint_macro  # paint! macro features
 cargo run --example gradient     # gradient text

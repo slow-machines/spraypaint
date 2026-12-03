@@ -25,7 +25,7 @@ One of the two destinations a colour level is tracked for: stdout or stderr.
 _Avoid_: Target, output, sink
 
 **Style token**:
-A single word naming one colour, background or attribute inside a span, such as `red`, `on_blue` or `bold`.
+A single word naming one colour, background or attribute inside a span, such as `red`, `on_blue`, `bold` or the colour literal `#ff8800`.
 _Avoid_: Style name, modifier, keyword
 
 **Colour level**:

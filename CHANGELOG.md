@@ -7,6 +7,137 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
+### Migrating from 0.3
+
+| 0.3 | 0.4 |
+|---|---|
+| `{red}` and `{red.bold}` are empty spans that print nothing | A style spec with no content is an interpolation: `{red}` prints the variable `red`. Delete a group that was meant to print nothing. |
+| `{red }` is an empty span that prints nothing | A compile error. Delete the group. |
+| `{red{name}}`: a span needs no whitespace before a nested group | `{red {name}}`. Without whitespace after the style spec the group is an interpolation. |
+| `{red<TAB>x}` and a line break straight after the spec keep the tab or line break as content; only a space is the separator | Any one whitespace character is the separator. To keep a tab or line break as content, put a space before it. |
+| A `}` outside every group prints `}` | `}}` prints `}`. A lone `}` is a compile error. |
+| No way to print a literal `{` | `{{` prints `{`. |
+| `{{x}}` interpolates the block expression `{x}` | `{{x}}` prints the text `{x}`. Write `{x}`, or `{ {x} }` for the block. |
+| A span left open, as in `"{red text"`, is closed by the end of the template | A compile error. Close the span with `}`. |
+| `{hex(#ff8800) text}` and `{hex(ff8800) text}` | `{#ff8800 text}`. The `#` is required. The old spelling is a compile error that says so. |
+| `{hex(#f80) text}` | `{#f80 text}` |
+| `"x".red().xterm(208)` is a `Styled<Styled<&str>>` that renders red | It is a `Styled<&str>` that renders in the xterm colour, as `.rgb(…)` and `.hex(…)` already behave on a styled value. |
+
+### Added
+
+- Destination flags combine in any order: `paint!(stderr, inline, …)` and
+  `paint!(inline, stderr, …)` both write to stderr at stderr's colour level,
+  end with no newline and flush. `styled!` takes `stderr` as before
+  ([#37](https://github.com/slow-machines/spraypaint/issues/37), ADR 0005,
+  ADR 0007).
+- `{{` and `}}` in a template are literal braces, as in `format!`. Inside a
+  span a `}` always closes the span, so nested groups still end in `}}`, as
+  in `{green.bold {name}}`; a literal `}` is written outside the span
+  ([#33](https://github.com/slow-machines/spraypaint/issues/33), ADR 0005).
+- Format specs in interpolations: `{expr:spec}` formats the value with a
+  standard format spec, as in `{count:>5}`, `{ratio:.2}` and `{value:?}`,
+  inside a span as well as outside one. The spec starts at the first colon
+  that is not part of `::` and is not inside parentheses, brackets, braces
+  or a string or character literal, so `{u8::MAX:>5}` works as written. An
+  expression with a colon of its own goes in parentheses:
+  `{(|x: u8| x)(1):>3}`
+  ([#34](https://github.com/slow-machines/spraypaint/issues/34), ADR 0005).
+- Colour literal style tokens. `#rgb` and `#rrggbb` set the foreground from
+  hex digits, `rgb(r,g,b)` from three components and `xterm(n)` from the
+  256-colour palette; each after `on_` sets the background, as in
+  `{bold.#ff8800.on_xterm(17) text}`. Spaces are allowed inside the
+  parentheses: `{rgb(255, 136, 0) text}`. Every literal is checked when the
+  template is compiled: a bad hex digit, a component above 255 or the wrong
+  number of components is a compile error that names the token
+  ([#35](https://github.com/slow-machines/spraypaint/issues/35), ADR 0005).
+- `Style::xterm`, `Style::on_xterm` (both `const`), `Styled::xterm`,
+  `Styled::on_xterm` and `Colorize::on_xterm`, beside the `rgb` and `hex`
+  builders. The `xterm(n)` and `on_xterm(n)` style tokens expand to them.
+- Template diagnostics. Every error in a template names the offending token
+  and its column in the template, as in ``unknown style token `blod` in
+  paint! template at column 2``; a template of several lines gets the line
+  as well. An unknown style token comes with the nearest valid one
+  (``did you mean `bold`?``) and the families of style token, which are read
+  from the style token table and so cannot fall behind it; the old hint
+  left out several attributes. The compiler still underlines the whole
+  template, because `proc_macro::Literal::subspan` is not stable
+  ([#38](https://github.com/slow-machines/spraypaint/issues/38)).
+- `{}`, arguments after the template and a group starting with `@` or `$`
+  each have an error of their own. `{}` and trailing arguments say to write
+  the expression inside the braces; `@` and `$` are reserved for later
+  versions ([#38](https://github.com/slow-machines/spraypaint/issues/38)).
+
+### Changed
+
+- Nested spans flatten at compile time. `paint!` and `styled!` turn a
+  template into sibling runs, each with the merged style of the spans around
+  it: an inner foreground or background overrides the outer one and
+  attributes accumulate. Each run is written straight to the destination, so
+  no `String` is built per span, and the bytes a nested template renders to
+  change: more, shorter runs
+  ([#36](https://github.com/slow-machines/spraypaint/issues/36), ADR 0006).
+- After an interpolation inside a span the span's style is emitted again, so
+  a value that is styled itself, as in `{blue User {name.red()} logged in}`,
+  no longer ends the style of the text after it. Nothing is emitted for it
+  when the colour level is off or the interpolation is outside every span.
+- A flag a macro does not have, or one given twice, is a compile error that
+  names the flag, as in ``unknown paint! flag `stdout`; expected `inline` or
+  `stderr` `` and ``repeated paint! flag `inline`; a flag is given once``.
+  The error for an unknown flag used to say `mode` for `paint!` and `stream`
+  for `styled!`; a repeated flag used to be reported as a missing template
+  ([#37](https://github.com/slow-machines/spraypaint/issues/37)).
+- One rule decides whether a brace group is a span or an interpolation: a
+  group is a span only when a style spec is followed by whitespace and
+  content. `{red text}` is a span; `{red}` interpolates the variable `red`.
+  Parentheses force an interpolation where a variable named like a style
+  token is followed by a space: `{(red + 1)}`
+  ([#33](https://github.com/slow-machines/spraypaint/issues/33)).
+- Exactly one whitespace character after the style spec is the separator,
+  and it may be any whitespace character; further whitespace is content.
+- An empty span such as `{red }`, a `}` that closes nothing and a group that
+  is never closed are compile errors. The errors for braces say how to write
+  a literal one.
+- The macro crate is split into a template parser and a code generator. The
+  parser turns a template into a tree of text, spans and interpolations with
+  no macro expansion involved, and unit tests on that tree pin the grammar as
+  it stood in 0.3, so each grammar change of 0.4 lands against a tested
+  baseline. What `paint!` and `styled!` accept and generate is unchanged
+  ([#32](https://github.com/slow-machines/spraypaint/issues/32)).
+- `.xterm(n)` on a value that is already styled updates its style in place
+  and returns the same `Styled<T>`. It used to wrap the value a second time,
+  and the inner colour won
+  ([#35](https://github.com/slow-machines/spraypaint/issues/35)).
+
+- Every Rust example in the README is compiled and run as a doc-test, so
+  the README cannot drift from the template grammar
+  ([#39](https://github.com/slow-machines/spraypaint/issues/39)).
+
+### Removed
+
+- The `hex(…)` style token. Write `#ff8800` in its place; a template that
+  still uses `hex(…)` is a compile error that says what to write
+  ([#35](https://github.com/slow-machines/spraypaint/issues/35)).
+
+### Fixed
+
+- A `}` inside a string or character literal of an interpolated expression
+  no longer closes the group: `{"}".len()}` is one interpolation
+  ([#34](https://github.com/slow-machines/spraypaint/issues/34)).
+- Text after a nested span keeps the outer style. In
+  `{blue Welcome to {bold.underline spraypaint}!}` the trailing `!` was
+  unstyled, because the inner span's reset ended the outer style too
+  ([#36](https://github.com/slow-machines/spraypaint/issues/36)).
+- A group written as a span with a mistyped style token, such as
+  `{blod text}` or `{red.itallic text}`, is reported as an unknown style
+  token. It used to be taken for an interpolation and fail with a Rust parse
+  error about code the macro had generated
+  ([#38](https://github.com/slow-machines/spraypaint/issues/38)).
+- A malformed `rgb(...)` style token, such as `{rgb(1,2) text}` or a channel
+  above 255, is reported as `invalid rgb colour` on the template. The macro
+  used to panic instead, with a message about an invalid identifier.
+
 ## [0.3.0] - 2026-11-29
 
 ### Migrating from 0.2

@@ -4,6 +4,7 @@ use crate::color::Color;
 use crate::table::style_table;
 
 mod attrs;
+mod literal;
 pub(crate) use attrs::Attrs;
 
 /// Foreground + background + attributes bundle. `Copy` and composable.
@@ -40,28 +41,6 @@ impl Style {
     pub const fn bg(mut self, color: Color) -> Self {
         self.bg = Some(color);
         self
-    }
-
-    /// Foreground from RGB.
-    pub const fn rgb(self, r: u8, g: u8, b: u8) -> Self {
-        self.fg(Color::Rgb(r, g, b))
-    }
-
-    /// Foreground from a `0xRRGGBB` value. Only the low 24 bits are used;
-    /// see [`Color::hex`].
-    pub const fn hex(self, rgb: u32) -> Self {
-        self.fg(Color::hex(rgb))
-    }
-
-    /// Background from RGB.
-    pub const fn on_rgb(self, r: u8, g: u8, b: u8) -> Self {
-        self.bg(Color::Rgb(r, g, b))
-    }
-
-    /// Background from a `0xRRGGBB` value. Only the low 24 bits are used;
-    /// see [`Color::hex`].
-    pub const fn on_hex(self, rgb: u32) -> Self {
-        self.bg(Color::hex(rgb))
     }
 
     /// Overlay `other` onto `self` (colors override, attributes union).

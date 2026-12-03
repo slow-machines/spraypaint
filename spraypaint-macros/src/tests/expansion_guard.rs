@@ -11,7 +11,7 @@ use crate::expand;
 
 /// A template with a literal, an interpolation, nested spans and every kind
 /// of style token, so each branch of the code generator runs.
-const TEMPLATE: &str = "plain {red.bold a {on_blue b} {x}} {rgb(1,2,3) c} {hex(#ff8800) d} {x}";
+const TEMPLATE: &str = "plain {red.bold a {on_blue b} {x}} {rgb(1,2,3) c} {#ff8800 d} {x}";
 
 /// Every expansion the two macros can produce for [`TEMPLATE`].
 fn expansions() -> Vec<TokenStream> {
@@ -19,6 +19,8 @@ fn expansions() -> Vec<TokenStream> {
         expand::paint(quote! { #TEMPLATE }),
         expand::paint(quote! { inline, #TEMPLATE }),
         expand::paint(quote! { stderr, #TEMPLATE }),
+        expand::paint(quote! { stderr, inline, #TEMPLATE }),
+        expand::paint(quote! { inline, stderr, #TEMPLATE }),
         expand::styled(quote! { #TEMPLATE }),
         expand::styled(quote! { stderr, #TEMPLATE }),
     ]

@@ -53,11 +53,10 @@ fn styled_chains_take_a_u32() {
 fn templates_accept_hex_tokens() {
     with_color_level(ColorLevel::TrueColor, || {
         let orange = "\x1b[38;2;255;136;0ma\x1b[0m";
-        assert_eq!(styled!("{hex(#ff8800) a}"), orange);
-        assert_eq!(styled!("{hex(ff8800) a}"), orange);
-        assert_eq!(styled!("{hex(#f80) a}"), orange);
-        assert_eq!(styled!("{hex(#FF8800) a}"), orange);
+        assert_eq!(styled!("{#ff8800 a}"), orange);
+        assert_eq!(styled!("{#FF8800 a}"), orange);
+        assert_eq!(styled!("{#f80 a}"), orange);
         let bold = "\x1b[1m\x1b[38;2;255;136;0ma\x1b[0m";
-        assert_eq!(styled!("{bold.hex(#ff8800) a}"), bold);
+        assert_eq!(styled!("{bold.#ff8800 a}"), bold);
     });
 }
