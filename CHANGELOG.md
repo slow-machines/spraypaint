@@ -16,6 +16,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   every diagnostic of `paint!` and `styled!`: one case and its expected
   compiler output for each. It is opt-in, because the output depends on the
   compiler version: `cargo test -p spraypaint --test ui -- --ignored` (#41).
+- CI runs `cargo-semver-checks` on every pull request. It compares the public
+  items of `spraypaint` and `spraypaint-macros` with the last version of each
+  on crates.io and fails when a change needs a larger version bump than the
+  manifests declare, so an accidental breaking change is caught before it is
+  merged ([#42](https://github.com/slow-machines/spraypaint/issues/42),
+  ADR 0010).
+- Release tooling: `cargo-release` is configured in `release.toml` so that one
+  command, run by the owner, bumps both crates to the same version, updates
+  the exact `spraypaint-macros` requirement, dates the `[Unreleased]` section
+  of this file, publishes `spraypaint-macros` before `spraypaint` and creates
+  one `vX.Y.Z` tag. `RELEASING.md` has the steps, including the
+  release-candidate flow for 1.0.0
+  ([#45](https://github.com/slow-machines/spraypaint/issues/45), ADR 0001,
+  ADR 0010).
 
 ### Changed
 
