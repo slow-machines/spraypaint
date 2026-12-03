@@ -10,6 +10,21 @@ use crate::style::Style;
 /// A `Display` value paired with a [`Style`]. ANSI codes are emitted lazily
 /// in the [`fmt::Display`] impl — no allocation until formatted.
 ///
+/// Made by any [`Colorize`](crate::Colorize) method or by
+/// [`Style::apply`]; further style methods chain on it.
+///
+/// ```
+/// use spraypaint::{ColorLevel, Colorize, Styled, with_color_level};
+///
+/// let status: Styled<&str> = "OK".green().bold();
+/// let line = with_color_level(ColorLevel::Ansi16, || format!("[{status}]"));
+/// assert_eq!(line, "[\x1b[1;32mOK\x1b[0m]");
+///
+/// // A width in the format spec pads the value, not the escapes.
+/// let padded = with_color_level(ColorLevel::Ansi16, || format!("{:>4}", "x".red()));
+/// assert_eq!(padded, "\x1b[31m   x\x1b[0m");
+/// ```
+///
 /// # Which stream's colour level
 ///
 /// A `Display` impl cannot see where its output is going, so it renders at
@@ -40,11 +55,25 @@ impl<T: fmt::Display> Styled<T> {
     }
 
     /// Print to stdout with a trailing newline.
+    ///
+    /// ```
+    /// use spraypaint::Colorize;
+    ///
+    /// "done".green().paint();
+    /// ```
     pub fn paint(&self) {
         println!("{self}");
     }
 
     /// Print to stdout without a trailing newline (flushes immediately).
+    ///
+    /// ```
+    /// use spraypaint::Colorize;
+    ///
+    /// "Loading".yellow().paint_inline();
+    /// "...".dim().paint_inline();
+    /// " done".green().paint();
+    /// ```
     pub fn paint_inline(&self) {
         print!("{self}");
         let _ = std::io::stdout().flush();
@@ -53,6 +82,12 @@ impl<T: fmt::Display> Styled<T> {
     /// Print to stderr with a trailing newline, at stderr's colour level.
     ///
     /// Unlike `eprintln!("{}", self)`, which renders at stdout's level.
+    ///
+    /// ```
+    /// use spraypaint::Colorize;
+    ///
+    /// "fatal: disk full".red().bold().paint_err();
+    /// ```
     pub fn paint_err(&self) {
         let _scope = stderr_scope();
         eprintln!("{self}");

@@ -33,6 +33,20 @@ type Env<'a> = &'a dyn Fn(&str) -> Option<String>;
 /// shows every colour a lower one does.
 ///
 /// A colour the level cannot show is downgraded to its nearest equivalent.
+///
+/// ```
+/// use spraypaint::{ColorLevel, Colorize, with_color_level};
+///
+/// assert!(ColorLevel::Off < ColorLevel::Ansi16);
+/// assert!(ColorLevel::Ansi256 < ColorLevel::TrueColor);
+///
+/// let orange = || "x".rgb(255, 87, 51).to_string();
+/// assert_eq!(with_color_level(ColorLevel::Off, orange), "x");
+/// assert_eq!(with_color_level(ColorLevel::Ansi16, orange), "\x1b[91mx\x1b[0m");
+/// assert_eq!(with_color_level(ColorLevel::Ansi256, orange), "\x1b[38;5;209mx\x1b[0m");
+/// let truecolor = with_color_level(ColorLevel::TrueColor, orange);
+/// assert_eq!(truecolor, "\x1b[38;2;255;87;51mx\x1b[0m");
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 #[repr(u8)]
 pub enum ColorLevel {
@@ -50,6 +64,16 @@ pub enum ColorLevel {
 ///
 /// stdout and stderr each have their own level, so a program whose stdout is
 /// piped still gets colour on a terminal stderr, and the reverse.
+///
+/// ```
+/// use spraypaint::{ColorLevel, Stream, color_level, with_color_level};
+///
+/// // An override covers both streams.
+/// with_color_level(ColorLevel::Ansi256, || {
+///     assert_eq!(color_level(Stream::Stdout), ColorLevel::Ansi256);
+///     assert_eq!(color_level(Stream::Stderr), ColorLevel::Ansi256);
+/// });
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Stream {
     /// Standard output. Bare `Display` renders at this stream's level.

@@ -1,10 +1,21 @@
 //! Color types: ANSI 16, Xterm 256, and 24-bit RGB.
 
 mod convert;
+mod named;
 mod parse;
 pub use parse::ParseColorError;
 
 /// Standard 16-color ANSI palette.
+///
+/// Each variant is also a [`Color`] constant, such as [`Color::BRIGHT_RED`],
+/// and converts into a [`Color`]:
+///
+/// ```
+/// use spraypaint::{AnsiColor, Color};
+///
+/// assert_eq!(Color::from(AnsiColor::BrightRed), Color::BRIGHT_RED);
+/// assert_eq!(Color::Ansi(AnsiColor::Red), Color::RED);
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AnsiColor {
     /// SGR 30/40
@@ -69,6 +80,43 @@ impl AnsiColor {
 }
 
 /// Terminal color: ANSI 16, Xterm 256, or 24-bit RGB.
+///
+/// A colour is built from a named constant, a constructor or text, and is
+/// downgraded to what the terminal can show when it is rendered.
+///
+/// ```
+/// use spraypaint::{Color, Colorize, Style};
+///
+/// let named = Color::RED;
+/// let rgb = Color::rgb(255, 87, 51);
+/// let indexed = Color::xterm(202);
+/// const BRAND: Color = Color::hex(0xff5733);
+/// let parsed: Color = "#ff5733".parse().unwrap();
+/// assert_eq!(parsed, BRAND);
+/// assert_eq!(rgb, BRAND);
+///
+/// // A colour goes into a style as a foreground, a background or a
+/// // gradient stop.
+/// let style = Style::new().fg(named).bg(indexed);
+/// assert_eq!(style, Style::new().red().on_xterm(202));
+/// let _ = "sunset".gradient([named, rgb, indexed]);
+/// ```
+///
+/// The enum is `#[non_exhaustive]`: a `match` on it needs a wildcard arm.
+///
+/// ```
+/// use spraypaint::Color;
+///
+/// fn describe(color: Color) -> &'static str {
+///     match color {
+///         Color::Ansi(_) => "one of the 16 ANSI colours",
+///         Color::Xterm(_) => "an index into the 256-colour palette",
+///         Color::Rgb(..) => "24-bit",
+///         _ => "something newer",
+///     }
+/// }
+/// assert_eq!(describe(Color::xterm(202)), "an index into the 256-colour palette");
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Color {
@@ -81,45 +129,26 @@ pub enum Color {
 }
 
 impl Color {
-    #[allow(missing_docs)]
-    pub const BLACK: Color = Color::Ansi(AnsiColor::Black);
-    #[allow(missing_docs)]
-    pub const RED: Color = Color::Ansi(AnsiColor::Red);
-    #[allow(missing_docs)]
-    pub const GREEN: Color = Color::Ansi(AnsiColor::Green);
-    #[allow(missing_docs)]
-    pub const YELLOW: Color = Color::Ansi(AnsiColor::Yellow);
-    #[allow(missing_docs)]
-    pub const BLUE: Color = Color::Ansi(AnsiColor::Blue);
-    #[allow(missing_docs)]
-    pub const MAGENTA: Color = Color::Ansi(AnsiColor::Magenta);
-    #[allow(missing_docs)]
-    pub const CYAN: Color = Color::Ansi(AnsiColor::Cyan);
-    #[allow(missing_docs)]
-    pub const WHITE: Color = Color::Ansi(AnsiColor::White);
-    #[allow(missing_docs)]
-    pub const BRIGHT_BLACK: Color = Color::Ansi(AnsiColor::BrightBlack);
-    #[allow(missing_docs)]
-    pub const BRIGHT_RED: Color = Color::Ansi(AnsiColor::BrightRed);
-    #[allow(missing_docs)]
-    pub const BRIGHT_GREEN: Color = Color::Ansi(AnsiColor::BrightGreen);
-    #[allow(missing_docs)]
-    pub const BRIGHT_YELLOW: Color = Color::Ansi(AnsiColor::BrightYellow);
-    #[allow(missing_docs)]
-    pub const BRIGHT_BLUE: Color = Color::Ansi(AnsiColor::BrightBlue);
-    #[allow(missing_docs)]
-    pub const BRIGHT_MAGENTA: Color = Color::Ansi(AnsiColor::BrightMagenta);
-    #[allow(missing_docs)]
-    pub const BRIGHT_CYAN: Color = Color::Ansi(AnsiColor::BrightCyan);
-    #[allow(missing_docs)]
-    pub const BRIGHT_WHITE: Color = Color::Ansi(AnsiColor::BrightWhite);
-
     /// 24-bit RGB.
+    ///
+    /// ```
+    /// use spraypaint::Color;
+    ///
+    /// const ORANGE: Color = Color::rgb(255, 136, 0);
+    /// assert_eq!(ORANGE, Color::Rgb(255, 136, 0));
+    /// ```
     pub const fn rgb(r: u8, g: u8, b: u8) -> Self {
         Color::Rgb(r, g, b)
     }
 
     /// Xterm 256-color palette index.
+    ///
+    /// ```
+    /// use spraypaint::Color;
+    ///
+    /// const NAVY: Color = Color::xterm(17);
+    /// assert_eq!(NAVY, Color::Xterm(17));
+    /// ```
     pub const fn xterm(index: u8) -> Self {
         Color::Xterm(index)
     }
