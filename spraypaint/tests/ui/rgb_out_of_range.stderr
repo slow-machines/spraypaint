@@ -1,0 +1,6 @@
+error: invalid rgb colour `rgb(256,0,0)` in paint! template at column 2
+       hint: write three components from 0 to 255, as in `rgb(255,136,0)` or `on_rgb(255, 136, 0)`
+ --> tests/ui/rgb_out_of_range.rs:4:24
+  |
+4 |     spraypaint::paint!("{rgb(256,0,0) x}");
+  |                        ^^^^^^^^^^^^^^^^^^

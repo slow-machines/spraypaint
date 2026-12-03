@@ -1,0 +1,6 @@
+error: unclosed `{` in paint! template at column 8
+       hint: write `{{` for a literal `{`
+ --> tests/ui/unclosed_interpolation.rs:4:24
+  |
+4 |     spraypaint::paint!("total: {count");
+  |                        ^^^^^^^^^^^^^^^

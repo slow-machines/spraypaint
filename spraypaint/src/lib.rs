@@ -1,101 +1,10 @@
-//! # spraypaint
-//!
-//! Terminal string styling for Rust.
-//!
-//! ## Quick Start
-//!
-//! ```rust,no_run
-//! # #[cfg(feature = "macros")]
-//! # {
-//! use spraypaint::{paint, Colorize};
-//!
-//! // Primary API: paint! prints directly (like println!)
-//! paint!("{red.bold Error:} something went wrong");
-//! paint!("Hello {green.italic world}!");
-//! paint!(inline, "{yellow Loading...}");   // no newline
-//! paint!(stderr, "{red.bold FATAL:} disk full");
-//! paint!(stderr, inline, "{yellow Retrying...}"); // flags combine, in any order
-//!
-//! // Nested spans merge their styles: the `!` is blue again
-//! paint!("{blue Welcome to {bold.underline spraypaint}!}");
-//!
-//! // A group without space-separated content interpolates a value, even one
-//! // named like a style token; `{{` and `}}` are literal braces
-//! let red = 255_u8;
-//! paint!("{{ red: {red} }}");
-//!
-//! // `{expr:spec}` formats a value with a standard format spec
-//! let ratio = 0.4267_f64;
-//! paint!("{red:>5} {green {ratio:.2}}");
-//!
-//! // Extension trait: chain styles, then call .paint()
-//! "Warning".yellow().on_red().italic().paint();
-//!
-//! // Compose styled values for format strings / loggers
-//! let msg = "critical".red().bold();
-//! println!("status: {msg}");
-//! # }
-//! ```
-//!
-//! ## Cargo Features
-//!
-//! - `macros` (on by default): the `paint!` and `styled!` template macros.
-//!   Turning it off removes both macros, and with them the proc-macro crate
-//!   and its `syn` compile cost. The method API ([`Colorize`], [`Style`],
-//!   [`Gradient`]) is unaffected:
-//!
-//!   ```toml
-//!   spraypaint = { version = "0.4", default-features = false }
-//!   ```
-//!
-//! The macros expand to `::spraypaint::…` paths, so they stop working if the
-//! dependency is renamed in `Cargo.toml` (`package = "spraypaint"` under
-//! another name).
-//!
-//! ## Colour Levels
-//!
-//! Each [`Stream`], stdout and stderr, has its own colour level, detected on
-//! first use from the environment and from whether that stream is a
-//! terminal. A program whose stdout is piped still gets colour on a terminal
-//! stderr. [`color_level`] lists the precedence; in short:
-//!
-//! - `NO_COLOR` turns colour off.
-//! - `FORCE_COLOR` (`0` to `3`) and `CLICOLOR_FORCE` decide the level even
-//!   when the output is piped.
-//! - Piped or redirected output otherwise has no escape sequences.
-//! - `COLORTERM=truecolor` and a `TERM` containing `256color` set the depth.
-//!
-//! ### Overriding
-//!
-//! [`set_color_level`] overrides both streams for the whole process, and
-//! `None` returns to detection. [`with_color_level`] overrides them on the
-//! current thread for the duration of a closure, which is what a test wants.
-//! The lookup order is scoped override, then process-wide override, then
-//! detection.
-//!
-//! ```rust
-//! use spraypaint::{set_color_level, with_color_level, ColorLevel, Colorize};
-//!
-//! // For the whole process, e.g. from a `--color=always` flag:
-//! set_color_level(Some(ColorLevel::TrueColor));
-//! set_color_level(None); // back to detection
-//!
-//! // For one closure on this thread:
-//! let plain = with_color_level(ColorLevel::Off, || "x".red().to_string());
-//! assert_eq!(plain, "x");
-//! ```
-//!
-//! ### Which stream a render uses
-//!
-//! A `Display` impl cannot see where its output is going, so a styled value
-//! formatted with `println!`, `format!` or `to_string` renders at
-//! **stdout's** level. Three routes render at stderr's level:
-//! `paint!(stderr, …)`, `styled!(stderr, …)` and `.paint_err()`.
-//!
-//! This is a known limitation: `eprintln!("{}", x.red())` uses stdout's
-//! level, not stderr's. With stdout piped and stderr on a terminal it prints
-//! plain text. Write `x.red().paint_err()` or `paint!(stderr, "{red {x}}")`
-//! instead.
+// The crate-root documentation is the guide in `docs/guide`, one file per
+// part, in this order. Its code blocks run as doc-tests; the ones that use
+// the macros are compiled out when the `macros` feature is off.
+#![doc = include_str!("../docs/guide/01-overview.md")]
+#![doc = include_str!("../docs/guide/02-templates.md")]
+#![doc = include_str!("../docs/guide/03-colour-levels.md")]
+#![doc = include_str!("../docs/guide/04-compatibility.md")]
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 #![allow(clippy::module_name_repetitions)]
@@ -128,7 +37,11 @@ pub use styled::Styled;
 pub use utils::strip_ansi;
 
 #[cfg(feature = "macros")]
-pub use spraypaint_macros::{paint, styled};
+#[doc = include_str!("../docs/macros/paint.md")]
+pub use spraypaint_macros::paint;
+#[cfg(feature = "macros")]
+#[doc = include_str!("../docs/macros/styled.md")]
+pub use spraypaint_macros::styled;
 
 /// Plumbing for the macro crate and the test suite. Not part of the public
 /// API: it carries no semver promise.
@@ -169,7 +82,18 @@ pub mod __private {
 
 /// Common imports: `use spraypaint::prelude::*`.
 ///
-/// `paint!` and `styled!` are included when the `macros` feature is on.
+/// It brings in [`Color`], [`Colorize`] and [`Style`], and `paint!` and
+/// `styled!` when the `macros` feature is on.
+///
+/// ```
+/// use spraypaint::prelude::*;
+///
+/// const HEADING: Style = Style::new().fg(Color::CYAN).bold();
+/// assert_eq!(HEADING.apply("Report"), "Report".cyan().bold());
+///
+/// # #[cfg(feature = "macros")]
+/// paint!("{cyan.bold Report}");
+/// ```
 pub mod prelude {
     pub use crate::color::Color;
     pub use crate::ext::Colorize;

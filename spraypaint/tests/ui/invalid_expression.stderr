@@ -1,0 +1,7 @@
+error: invalid expression `(` in paint!/styled! template: cannot parse string into token stream
+ --> tests/ui/invalid_expression.rs:4:5
+  |
+4 |     spraypaint::paint!("{(}");
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: this error originates in the macro `spraypaint::paint` (in Nightly builds, run with -Z macro-backtrace for more info)

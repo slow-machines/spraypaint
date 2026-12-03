@@ -1,0 +1,5 @@
+error: unknown paint! flag `stdout`; expected `inline` or `stderr`
+ --> tests/ui/flag_unknown.rs:4:24
+  |
+4 |     spraypaint::paint!(stdout, "x");
+  |                        ^^^^^^

@@ -7,6 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+The public API is the same as 0.4.0, so there is nothing to migrate. This
+release puts the 1.0 quality bar in place: coverage, compile-fail and semver
+gates in CI, release tooling, and the full guide on docs.rs.
+
+### Added
+
+- CI measures line coverage of both crates, the proc-macro code included,
+  with `cargo-llvm-cov`, and fails below 80%. Coverage was 97.23% of lines
+  when the gate was added, so no tests were needed to reach it (#40).
+- A compile-fail suite (`spraypaint/tests/ui/`, run by `trybuild`) guards
+  every diagnostic of `paint!` and `styled!`: one case and its expected
+  compiler output for each. It is opt-in, because the output depends on the
+  compiler version: `cargo test -p spraypaint --test ui -- --ignored` (#41).
+- CI runs `cargo-semver-checks` on every pull request. It compares the public
+  items of `spraypaint` and `spraypaint-macros` with the last version of each
+  on crates.io and fails when a change needs a larger version bump than the
+  manifests declare, so an accidental breaking change is caught before it is
+  merged ([#42](https://github.com/slow-machines/spraypaint/issues/42),
+  ADR 0010).
+- Release tooling: `cargo-release` is configured in `release.toml` so that one
+  command, run by the owner, bumps both crates to the same version, updates
+  the exact `spraypaint-macros` requirement, dates the `[Unreleased]` section
+  of this file, publishes `spraypaint-macros` before `spraypaint` and creates
+  one `vX.Y.Z` tag. `RELEASING.md` has the steps, including the
+  release-candidate flow for 1.0.0
+  ([#45](https://github.com/slow-machines/spraypaint/issues/45), ADR 0001,
+  ADR 0010).
+
+### Changed
+
+- Clippy and the compile-fail suite run in CI on one pinned stable toolchain
+  (1.99.1, set once in `ci.yml`), so a new Rust release cannot turn `main`
+  red through a new lint or a reworded message; raising the pin is a
+  deliberate commit. Clippy now checks every target of the workspace
+  (`--workspace --all-targets`). The test matrix and the MSRV job are
+  unchanged and do not run the suite (#41).
+- Documentation pass
+  ([#43](https://github.com/slow-machines/spraypaint/issues/43)). No public
+  item changes.
+  - The crate-root documentation is now the full guide: quick start, the
+    template grammar reference, the six-step detection precedence table,
+    overrides, downgrading, Windows behaviour, the compatibility policy
+    (with what `cargo-semver-checks` does and does not cover) and the known
+    limitations. It lives in `spraypaint/docs/guide/*.md`, which ship in the
+    packaged crate, and every code block in it runs as a doc-test.
+  - Every public item has a runnable example: each `Color` constant, every
+    style token method on `Colorize`, `Styled`, `Style` and `Gradient`, the
+    `rgb`, `hex` and `xterm` builders, the `From` conversions, `ColorLevel`,
+    `Stream`, the `prelude`, and `paint!` and `styled!` as re-exported by
+    `spraypaint`. The examples that assert escape sequences pin the level
+    with `with_color_level`.
+  - The README is trimmed to the pitch, the quick start, a one-screen
+    grammar summary and links to the guide on docs.rs. It is still compiled
+    as a doc-test.
+  - `examples/paint_macro.rs` is split into one small function per part of
+    the grammar and now covers colour literals, format specs, literal
+    braces and combined flags.
+  - CI builds everything under `examples/` in the test job.
+
 ## [0.4.0] - 2026-12-03
 
 ### Migrating from 0.3

@@ -15,7 +15,8 @@ use super::Color;
 /// use spraypaint::{Color, ParseColorError};
 ///
 /// let parsed: Result<Color, ParseColorError> = "#6c5ce".parse();
-/// assert!(parsed.is_err());
+/// let error: Box<dyn std::error::Error> = parsed.unwrap_err().into();
+/// assert!(error.to_string().contains("hex colour"));
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseColorError {

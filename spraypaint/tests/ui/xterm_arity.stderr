@@ -1,0 +1,6 @@
+error: invalid xterm colour `on_xterm(1,2)` in paint! template at column 2
+       hint: write one palette index from 0 to 255, as in `xterm(208)` or `on_xterm(208)`
+ --> tests/ui/xterm_arity.rs:4:24
+  |
+4 |     spraypaint::paint!("{on_xterm(1,2) x}");
+  |                        ^^^^^^^^^^^^^^^^^^^

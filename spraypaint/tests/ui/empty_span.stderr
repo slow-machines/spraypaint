@@ -1,0 +1,6 @@
+error: empty span `{red }` in paint! template at column 1
+       hint: a span needs content, as in `{red text}`; `{red}` interpolates the variable `red`
+ --> tests/ui/empty_span.rs:4:24
+  |
+4 |     spraypaint::paint!("{red }");
+  |                        ^^^^^^^^

@@ -1,0 +1,11 @@
+error: unknown style token `blod` in paint! template at column 9
+       hint: did you mean `bold`?
+       hint: colours are black, red, green, yellow, blue, magenta, cyan, white, and each after `bright_`
+       hint: backgrounds are `on_` then a colour, as in `on_black`
+       hint: attributes are bold, dim, italic, underline, blink, blink_fast, reverse, hidden, strikethrough
+       hint: colour literals are `#rgb`, `#rrggbb`, `rgb(r,g,b)` and `xterm(n)`, and each after `on_`
+       hint: a group that is not a span must be a valid Rust expression
+ --> tests/ui/unknown_token_in_spec.rs:4:24
+  |
+4 |     spraypaint::paint!("ab {red.blod x}");
+  |                        ^^^^^^^^^^^^^^^^^

@@ -1,0 +1,6 @@
+error: empty group `{}` in paint! template at column 3
+       hint: there are no arguments after the template; write the expression inside the braces, as in `{name}`, or `{{}}` for literal braces
+ --> tests/ui/empty_group.rs:4:24
+  |
+4 |     spraypaint::paint!("a {} b");
+  |                        ^^^^^^^^

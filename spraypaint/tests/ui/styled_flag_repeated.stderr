@@ -1,0 +1,5 @@
+error: repeated styled! flag `stderr`; a flag is given once
+ --> tests/ui/styled_flag_repeated.rs:4:41
+  |
+4 |     let _ = spraypaint::styled!(stderr, stderr, "x");
+  |                                         ^^^^^^

@@ -1,0 +1,23 @@
+# cargo-release configuration for the workspace. RELEASING.md has the steps.
+#
+# Nothing here pushes or publishes on its own: `cargo release <version>` is a
+# dry run, and only the owner adding `--execute` makes it act.
+
+# Both crates carry one version and are bumped together (ADR 0010).
+shared-version = true
+
+# One release commit for the workspace instead of one per crate.
+consolidate-commits = true
+pre-release-commit-message = "Release {{version}}"
+
+# `spraypaint` pins `spraypaint-macros` exactly (`=x.y.z`). Rewrite that
+# requirement on every bump so the pin always names the version being released.
+dependent-version = "upgrade"
+
+# One tag for the release, not one per crate: both crates resolve to the same
+# name, and cargo-release creates a tag name once.
+tag-name = "v{{version}}"
+tag-message = "Release {{version}}"
+
+# Releases are cut from main, after the release branch is merged.
+allow-branch = ["main"]

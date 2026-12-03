@@ -1,0 +1,6 @@
+error: unmatched `}` in paint! template at column 6
+       hint: write `}}` for a literal `}`
+ --> tests/ui/unmatched_brace.rs:4:24
+  |
+4 |     spraypaint::paint!("done }");
+  |                        ^^^^^^^^

@@ -1,0 +1,6 @@
+error: styled! takes no arguments after the template, found `, 1`
+       hint: write each expression inside its braces, as in `{name}`; `{}` filled from an argument list is not supported
+ --> tests/ui/styled_trailing_arguments.rs:4:37
+  |
+4 |     let _ = spraypaint::styled!("{}", 1);
+  |                                     ^^^

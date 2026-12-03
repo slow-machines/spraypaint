@@ -8,6 +8,11 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  # The one stable toolchain that Clippy and the compile-fail suite run on.
+  # Both depend on the compiler version: a new release brings new lints and
+  # rewords diagnostics. Raising this is a deliberate commit, made together
+  # with any lint fixes and regenerated `spraypaint/tests/ui/*.stderr` files.
+  PINNED_TOOLCHAIN: "1.99.1"
 
 jobs:
   fmt:
@@ -25,12 +30,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: ${{ env.PINNED_TOOLCHAIN }}
           components: clippy
-      - run: cargo clippy --all -- -D warnings
+      - run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Clippy without the macros feature
         run: cargo clippy -p spraypaint --no-default-features --all-targets -- -D warnings
+
+  ui:
+    name: Compile-fail suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.PINNED_TOOLCHAIN }}
+      # The suite is `#[ignore]`d, so no other job runs it: its expected
+      # output is only right for the pinned toolchain.
+      - run: cargo test -p spraypaint --test ui -- --ignored
 
   test:
     name: Test (${{ matrix.os }} / Rust ${{ matrix.rust }})
@@ -50,6 +68,8 @@ jobs:
       - run: cargo test --all
       - name: Test without the macros feature
         run: cargo test -p spraypaint --no-default-features
+      - name: Build the examples
+        run: cargo build --workspace --examples
 
   msrv:
     name: MSRV (Rust 1.85)
@@ -71,3 +91,29 @@ jobs:
       - run: cargo doc --all --no-deps
         env:
           RUSTDOCFLAGS: "-D warnings"
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      # Both crates, the proc-macro code included. Fails below 80% of lines.
+      - run: cargo llvm-cov --workspace --summary-only --fail-under-lines 80
+
+  semver:
+    name: Semver check
+    # Compares the public items of both crates with the last version of each
+    # on crates.io that is not a pre-release or yanked. cargo-semver-checks
+    # covers the proc-macro crate too: it reports a removed or renamed macro.
+    # A change that the version in Cargo.toml does not allow fails the job, so
+    # a pull request that breaks something on purpose also bumps the version.
+    # Pull requests only: the baseline is crates.io, not the target branch.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: obi1kenobi/cargo-semver-checks-action@v2

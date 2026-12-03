@@ -1,0 +1,6 @@
+error: invalid hex colour `on_#12` in paint! template at column 7
+       hint: write three or six hex digits, as in `#f80` or `on_#ff8800`
+ --> tests/ui/hex_background.rs:4:24
+  |
+4 |     spraypaint::paint!("{bold.on_#12 x}");
+  |                        ^^^^^^^^^^^^^^^^^

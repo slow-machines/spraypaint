@@ -1,0 +1,6 @@
+error: invalid hex colour `#12` in paint! template at column 2
+       hint: write three or six hex digits, as in `#f80` or `on_#ff8800`
+ --> tests/ui/hex_wrong_length.rs:4:24
+  |
+4 |     spraypaint::paint!("{#12 x}");
+  |                        ^^^^^^^^^
