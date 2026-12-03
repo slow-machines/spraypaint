@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- CI measures line coverage of both crates, the proc-macro code included,
+  with `cargo-llvm-cov`, and fails below 80%. Coverage was 97.23% of lines
+  when the gate was added, so no tests were needed to reach it (#40).
+
 ## [0.4.0] - 2026-12-03
 
 ### Migrating from 0.3
