@@ -92,6 +92,10 @@ paint!(inline, "{yellow Loading...}");
 // To stderr, at stderr's colour level
 paint!(stderr, "{red.bold FATAL:} unrecoverable error");
 
+// Flags combine, in any order: stderr, no newline
+paint!(stderr, inline, "{yellow Retrying...}");
+paint!(inline, stderr, " {green done}");
+
 // styled! returns a String instead of printing
 let msg = styled!("{red.bold Error:} disk full");
 println!("{msg}");
@@ -100,6 +104,23 @@ println!("{msg}");
 let warning = styled!(stderr, "{yellow.bold Warning:} disk almost full");
 eprintln!("{warning}");
 ```
+
+### Destination flags
+
+Flags come before the template and combine in any order.
+
+| Call | Writes to | Ends with | Colour level |
+|---|---|---|---|
+| `paint!("…")` | stdout | newline | stdout's |
+| `paint!(inline, "…")` | stdout | flush, no newline | stdout's |
+| `paint!(stderr, "…")` | stderr | newline | stderr's |
+| `paint!(stderr, inline, "…")` or `paint!(inline, stderr, "…")` | stderr | flush, no newline | stderr's |
+| `styled!("…")` | the returned `String` | | stdout's |
+| `styled!(stderr, "…")` | the returned `String` | | stderr's |
+
+A flag the macro does not have (`styled!` takes only `stderr`), or one given
+twice, is a compile error that names the flag. Write failures panic, as with
+`println!`.
 
 ### Spans, interpolations and braces
 
@@ -125,6 +146,39 @@ eprintln!("{warning}");
   in `}}`, as in `{green.bold {name}}`. `{{` still prints `{` there, but a
   literal `}` has to sit outside the span: `{red a}}}` prints a red `a` and
   then an unstyled `}`.
+
+### Nested spans
+
+A span inside a span adds to the style around it: an inner foreground or
+background replaces the outer one, and attributes accumulate. When the inner
+span ends, the outer style is still in effect:
+
+```rust
+// "Welcome to " and "!" are blue; "spraypaint" is blue, bold and underlined
+paint!("{blue Welcome to {bold.underline spraypaint}!}");
+
+// "b" is blue on white, bold and italic; "a" and "c" are red on white and bold
+paint!("{red.on_white.bold a{blue.italic b}c}");
+```
+
+The macro works this out at compile time. It flattens the spans into sibling
+runs, each with the merged style of the spans around it, and writes each run
+straight to the destination, with no intermediate `String` per span.
+
+An interpolated value may be styled already, and a styled value ends with a
+full reset. So after every interpolation inside a span the macro emits the
+span's style again:
+
+```rust
+let name = "Ferris";
+// " has logged in" is still blue
+paint!("{blue User {name.red()} has logged in}");
+```
+
+This holds inside a template only. Outside one,
+`format!("{}", inner.red()).blue()` loses the blue after `inner`, because a
+styled value does not scan what it wraps. Use `paint!` or `styled!` to nest
+styles.
 
 ### Recognized style tokens
 
@@ -297,8 +351,8 @@ if color_level(Stream::Stderr) == ColorLevel::Off {
 
 A `Display` impl cannot see where its output is going, so a styled value
 formatted with `println!`, `format!` or `.to_string()` renders at **stdout's**
-level. Three routes render at stderr's level: `paint!(stderr, …)`,
-`styled!(stderr, …)` and `.paint_err()`.
+level. Three routes render at stderr's level: `paint!(stderr, …)` (with or
+without `inline`), `styled!(stderr, …)` and `.paint_err()`.
 
 Known limitation: `eprintln!("{}", x.red())` uses stdout's level, not
 stderr's. With stdout piped and stderr on a terminal it prints plain text.

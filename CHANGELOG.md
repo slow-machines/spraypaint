@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Destination flags combine in any order: `paint!(stderr, inline, …)` and
+  `paint!(inline, stderr, …)` both write to stderr at stderr's colour level,
+  end with no newline and flush. `styled!` takes `stderr` as before
+  ([#37](https://github.com/slow-machines/spraypaint/issues/37), ADR 0005,
+  ADR 0007).
 - `{{` and `}}` in a template are literal braces, as in `format!`. Inside a
   span a `}` always closes the span, so nested groups still end in `}}`, as
   in `{green.bold {name}}`; a literal `}` is written outside the span
@@ -37,6 +42,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Nested spans flatten at compile time. `paint!` and `styled!` turn a
+  template into sibling runs, each with the merged style of the spans around
+  it: an inner foreground or background overrides the outer one and
+  attributes accumulate. Each run is written straight to the destination, so
+  no `String` is built per span, and the bytes a nested template renders to
+  change: more, shorter runs
+  ([#36](https://github.com/slow-machines/spraypaint/issues/36), ADR 0006).
+- After an interpolation inside a span the span's style is emitted again, so
+  a value that is styled itself, as in `{blue User {name.red()} logged in}`,
+  no longer ends the style of the text after it. Nothing is emitted for it
+  when the colour level is off or the interpolation is outside every span.
+- A flag a macro does not have, or one given twice, is a compile error that
+  names the flag, as in ``unknown paint! flag `stdout`; expected `inline` or
+  `stderr` `` and ``repeated paint! flag `inline`; a flag is given once``.
+  The error for an unknown flag used to say `mode` for `paint!` and `stream`
+  for `styled!`; a repeated flag used to be reported as a missing template
+  ([#37](https://github.com/slow-machines/spraypaint/issues/37)).
 - One rule decides whether a brace group is a span or an interpolation: a
   group is a span only when a style spec is followed by whitespace and
   content. `{red text}` is a span; `{red}` interpolates the variable `red`.
@@ -60,6 +82,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `}` inside a string or character literal of an interpolated expression
   no longer closes the group: `{"}".len()}` is one interpolation
   ([#34](https://github.com/slow-machines/spraypaint/issues/34)).
+- Text after a nested span keeps the outer style. In
+  `{blue Welcome to {bold.underline spraypaint}!}` the trailing `!` was
+  unstyled, because the inner span's reset ended the outer style too
+  ([#36](https://github.com/slow-machines/spraypaint/issues/36)).
 - A malformed `rgb(...)` style token, such as `{rgb(1,2) text}` or a channel
   above 255, is reported as `invalid rgb colour` on the template. The macro
   used to panic instead, with a message about an invalid identifier.

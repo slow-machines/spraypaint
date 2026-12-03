@@ -1,74 +1,62 @@
 //! The argument lists of `paint!` and `styled!`.
 
+mod errors;
+
 use proc_macro2::TokenStream;
 use quote::quote;
 
-use super::{PaintArgs, PrintMode, StyledArgs};
+use super::{Flags, PaintArgs, StyledArgs};
 
-fn paint(input: TokenStream) -> syn::Result<PaintArgs> {
-    syn::parse2(input)
+/// The flags and the template text of a `paint!` call.
+fn paint(input: TokenStream) -> syn::Result<(Flags, String)> {
+    let args: PaintArgs = syn::parse2(input)?;
+    Ok((args.flags, args.template.value()))
 }
 
-fn styled(input: TokenStream) -> syn::Result<StyledArgs> {
-    syn::parse2(input)
+/// Whether a `styled!` call renders for stderr.
+fn styled(input: TokenStream) -> syn::Result<bool> {
+    let args: StyledArgs = syn::parse2(input)?;
+    Ok(args.stderr)
 }
 
-/// The message of the error `result` holds.
-fn message<T>(result: syn::Result<T>) -> String {
-    match result {
-        Ok(_) => panic!("the arguments were accepted"),
-        Err(error) => error.to_string(),
-    }
-}
-
-#[test]
-fn paint_takes_a_template_and_prints_to_stdout() {
-    let args = paint(quote! { "a {red b}" }).expect("valid arguments");
-    assert_eq!(args.mode, PrintMode::Stdout);
-    assert_eq!(args.template.value(), "a {red b}");
+/// The flags with `stderr` and `inline` set as given.
+fn flags(stderr: bool, inline: bool) -> Flags {
+    Flags { stderr, inline }
 }
 
 #[test]
-fn paint_takes_a_mode_before_the_template() {
+fn paint_takes_a_template_and_no_flags() {
+    let (parsed, template) = paint(quote! { "a {red b}" }).expect("valid arguments");
+    assert_eq!(parsed, flags(false, false));
+    assert_eq!(template, "a {red b}");
+}
+
+#[test]
+fn paint_takes_one_flag_before_the_template() {
     let inline = paint(quote! { inline, "a" }).expect("valid arguments");
-    assert_eq!(inline.mode, PrintMode::Inline);
+    assert_eq!(inline.0, flags(false, true));
     let stderr = paint(quote! { stderr, "a" }).expect("valid arguments");
-    assert_eq!(stderr.mode, PrintMode::Stderr);
+    assert_eq!(stderr.0, flags(true, false));
 }
 
 #[test]
-fn paint_rejects_an_unknown_mode() {
-    let message = message(paint(quote! { stdout, "a" }));
-    let expected = "unknown paint! mode `stdout`; expected `inline` or `stderr`";
-    assert_eq!(message, expected);
-}
-
-#[test]
-fn paint_needs_a_comma_after_the_mode() {
-    assert!(paint(quote! { inline "a" }).is_err());
+fn paint_flags_combine_in_any_order() {
+    let stderr_first = paint(quote! { stderr, inline, "a" }).expect("valid arguments");
+    let inline_first = paint(quote! { inline, stderr, "a" }).expect("valid arguments");
+    assert_eq!(stderr_first.0, flags(true, true));
+    assert_eq!(inline_first, stderr_first);
 }
 
 #[test]
 fn the_template_must_be_a_string_literal() {
     assert!(paint(quote! { 42 }).is_err());
     assert!(paint(quote! {}).is_err());
-    assert!(styled(quote! { inline, 42 }).is_err());
+    assert!(paint(quote! { stderr, inline, }).is_err());
+    assert!(styled(quote! { stderr, 42 }).is_err());
 }
 
 #[test]
 fn styled_takes_a_template_and_an_optional_stderr() {
-    let plain = styled(quote! { "a" }).expect("valid arguments");
-    assert!(!plain.stderr);
-    let stderr = styled(quote! { stderr, "a" }).expect("valid arguments");
-    assert!(stderr.stderr);
-    assert_eq!(stderr.template.value(), "a");
-}
-
-#[test]
-fn styled_rejects_any_stream_but_stderr() {
-    let message = message(styled(quote! { inline, "a" }));
-    assert_eq!(
-        message,
-        "unknown styled! stream `inline`; expected `stderr`"
-    );
+    assert_eq!(styled(quote! { "a" }).ok(), Some(false));
+    assert_eq!(styled(quote! { stderr, "a" }).ok(), Some(true));
 }

@@ -41,9 +41,10 @@ fn parentheses_force_an_interpolation() {
 
 #[test]
 fn a_style_spec_then_content_is_a_span() {
-    let red = "unused by the span";
+    let red = "a value";
     assert_eq!(colored(|| styled!("{red text}")), "\x1b[31mtext\x1b[0m");
-    assert_eq!(colored(|| styled!("{bold {red}}")).len(), red.len() + 8);
+    let bold_value = "\x1b[1ma value\x1b[1m\x1b[0m";
+    assert_eq!(colored(|| styled!("{bold {red}}")), bold_value);
 }
 
 #[test]

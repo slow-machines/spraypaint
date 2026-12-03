@@ -1,5 +1,5 @@
-//! Macro arguments: what comes before the template in a `paint!` or
-//! `styled!` call, and so where the output goes.
+//! Macro arguments: the destination flags that come before the template in
+//! a `paint!` or `styled!` call, and the template.
 
 #[cfg(test)]
 mod tests;
@@ -9,43 +9,44 @@ use syn::{
     parse::{Parse, ParseStream},
 };
 
-/// Where `paint!` writes, and whether it ends the line.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) enum PrintMode {
-    Stdout,
-    Inline,
-    Stderr,
+/// The destination flags of one call. They combine in any order, and each
+/// is given at most once.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Flags {
+    /// `stderr`: the output is for stderr, and is rendered at its colour
+    /// level.
+    pub(crate) stderr: bool,
+    /// `inline`: no newline ends the output, and the stream is flushed.
+    pub(crate) inline: bool,
 }
 
-/// The arguments of one `paint!` call: an optional mode, then the template.
+/// A macro by name, and the flags it accepts.
+struct Accepts {
+    name: &'static str,
+    flags: &'static [&'static str],
+}
+
+const PAINT: Accepts = Accepts {
+    name: "paint!",
+    flags: &["inline", "stderr"],
+};
+
+const STYLED: Accepts = Accepts {
+    name: "styled!",
+    flags: &["stderr"],
+};
+
+/// The arguments of one `paint!` call: its flags, then the template.
 pub(crate) struct PaintArgs {
-    pub(crate) mode: PrintMode,
+    pub(crate) flags: Flags,
     pub(crate) template: LitStr,
 }
 
 impl Parse for PaintArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let mode = if input.peek(Ident) {
-            parse_mode(input)?
-        } else {
-            PrintMode::Stdout
-        };
+        let flags = parse_flags(input, &PAINT)?;
         let template = input.parse()?;
-        Ok(PaintArgs { mode, template })
-    }
-}
-
-/// Parses the leading `inline,` or `stderr,`.
-fn parse_mode(input: ParseStream) -> syn::Result<PrintMode> {
-    let ident: Ident = input.parse()?;
-    let _: Token![,] = input.parse()?;
-    match ident.to_string().as_str() {
-        "inline" => Ok(PrintMode::Inline),
-        "stderr" => Ok(PrintMode::Stderr),
-        other => Err(syn::Error::new(
-            ident.span(),
-            format!("unknown paint! mode `{other}`; expected `inline` or `stderr`"),
-        )),
+        Ok(PaintArgs { flags, template })
     }
 }
 
@@ -59,22 +60,40 @@ pub(crate) struct StyledArgs {
 
 impl Parse for StyledArgs {
     fn parse(input: ParseStream) -> syn::Result<Self> {
-        let stderr = input.peek(Ident);
-        if stderr {
-            parse_stderr(input)?;
-        }
+        let stderr = parse_flags(input, &STYLED)?.stderr;
         let template = input.parse()?;
         Ok(StyledArgs { stderr, template })
     }
 }
 
-/// Parses the leading `stderr,` of `styled!`.
-fn parse_stderr(input: ParseStream) -> syn::Result<()> {
-    let ident: Ident = input.parse()?;
-    let _: Token![,] = input.parse()?;
-    if ident == "stderr" {
-        return Ok(());
+/// Parses the leading `flag,` groups, each a flag that `accepts` allows and
+/// that has not been given before.
+fn parse_flags(input: ParseStream, accepts: &Accepts) -> syn::Result<Flags> {
+    let mut given = Vec::new();
+    while input.peek(Ident) {
+        let ident: Ident = input.parse()?;
+        let flag = checked(&ident, &given, accepts)?;
+        let _: Token![,] = input.parse()?;
+        given.push(flag);
     }
-    let message = format!("unknown styled! stream `{ident}`; expected `stderr`");
-    Err(syn::Error::new(ident.span(), message))
+    let stderr = given.contains(&"stderr");
+    let inline = given.contains(&"inline");
+    Ok(Flags { stderr, inline })
+}
+
+/// The flag `ident` names, or an error that names it when the macro has no
+/// such flag or it is in `given` already.
+fn checked(ident: &Ident, given: &[&str], accepts: &Accepts) -> syn::Result<&'static str> {
+    let name = accepts.name;
+    let is_named = |flag: &&&str| ident == **flag;
+    let Some(flag) = accepts.flags.iter().find(is_named) else {
+        let expected = accepts.flags.join("` or `");
+        let message = format!("unknown {name} flag `{ident}`; expected `{expected}`");
+        return Err(syn::Error::new(ident.span(), message));
+    };
+    if given.contains(flag) {
+        let message = format!("repeated {name} flag `{ident}`; a flag is given once");
+        return Err(syn::Error::new(ident.span(), message));
+    }
+    Ok(flag)
 }
