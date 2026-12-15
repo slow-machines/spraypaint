@@ -1,9 +1,5 @@
 # spraypaint
 
-<p align="center">
-    <img width="250" height="250" alt="logo" src="https://i.postimg.cc/JhqpCWDh/logo.png" />
-</p>
-
 Terminal string styling for Rust. Mark text up in a template, or chain
 methods on any value; spraypaint renders escape sequences suited to the
 terminal the text is written to, and plain text into a pipe.
